@@ -1,0 +1,5 @@
+Clipz 1.0 : toute l'appli réécrite en Tauri + Rust, beaucoup plus légère.
+- Plus de navigateur caché pour enregistrer : le son du PC et le micro sont lus directement par Windows.
+- Le jeu au premier plan est détecté sans PowerShell en fond.
+- La fenêtre se libère complètement 30 s après avoir été fermée : Clipz ne garde que son petit cœur natif.
+- Installateur bien plus petit, mises à jour vérifiées par empreinte SHA-256.

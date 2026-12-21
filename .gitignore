@@ -1,3 +1,5 @@
 node_modules
 dist
-bin
+src-tauri/target
+src-tauri/bin
+src-tauri/gen

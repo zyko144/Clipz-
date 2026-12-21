@@ -1,0 +1,92 @@
+# Compile Clipz (Tauri) sur Windows, vérifie qu'il démarre, mesure sa mémoire, puis publie l'installateur.
+# Nouvelle version = augmenter "version" dans src-tauri/tauri.conf.json (et Cargo.toml).
+name: Clipz - compiler et publier
+
+on:
+  push:
+    branches: [main, tauri]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clipz-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tests
+        working-directory: src-tauri
+        run: |
+          New-Item -ItemType Directory -Force bin | Out-Null
+          if (-not (Test-Path bin/ffmpeg.exe)) { New-Item bin/ffmpeg.exe | Out-Null }
+          cargo test
+
+      # FFmpeg 8 (BtbN, GPL, statique) : capture tout-GPU (ddagrab -> AMF/NVENC/QSV sans copie par le processeur)
+      - name: FFmpeg 8
+        shell: pwsh
+        working-directory: src-tauri
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item bin/ffmpeg.exe -Force -ErrorAction SilentlyContinue
+          $urls = @('https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-gpl-8.1.zip', 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.0-latest-win64-gpl-8.0.zip', 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-9.0.zip')
+          foreach ($u in $urls) { try { Invoke-WebRequest $u -OutFile ffmpeg.zip; break } catch { Write-Host "Indisponible : $u" } }
+          Expand-Archive ffmpeg.zip -DestinationPath ffx
+          Copy-Item (Get-ChildItem ffx -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName bin/ffmpeg.exe
+          bin/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          foreach ($f in 'ddagrab','scale_d3d11','arnndn') { if (-not (bin/ffmpeg.exe -hide_banner -filters | Select-String $f)) { throw "$f absent" } }
+          if (-not (bin/ffmpeg.exe -hide_banner -encoders | Select-String 'libopus')) { throw 'libopus absent' }
+          if (-not (bin/ffmpeg.exe -hide_banner -h encoder=h264_amf | Select-String 'high_motion_quality_boost')) { throw 'AMF sans high_motion_quality_boost' }
+
+      - name: Construction de l'installateur
+        run: npx -y @tauri-apps/cli@2 build --bundles nsis
+
+      - name: Démarrage et mémoire
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path src-tauri/target/release/clipz.exe
+          (Get-Item $exe).Length / 1MB | ForEach-Object { "Exécutable : {0:N1} Mo" -f $_ }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 25
+          if ($p.HasExited) { throw "Clipz s'est arrêté au démarrage (code $($p.ExitCode))" }
+          $ids = @($p.Id) + (Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $p.Id } | ForEach-Object { $_.ProcessId })
+          $web = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -match 'fr.historyia.clips' } | ForEach-Object { $_.ProcessId }
+          $all = Get-Process -Id ($ids + $web) -ErrorAction SilentlyContinue
+          $all | Sort-Object WorkingSet64 -Descending | Format-Table Name, Id, @{n='Mo';e={[math]::Round($_.WorkingSet64/1MB,1)}} | Out-String | Write-Host
+          "Mémoire totale, fenêtre ouverte : {0:N0} Mo" -f (($all | Measure-Object WorkingSet64 -Sum).Sum / 1MB) | Write-Host
+          "Cœur Rust seul (fenêtre fermée) : {0:N0} Mo" -f ((Get-Process -Id $p.Id).WorkingSet64 / 1MB) | Write-Host
+          Stop-Process -Id ($ids + $web) -Force -ErrorAction SilentlyContinue
+
+      - name: Publication
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          SRC=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          mkdir -p out && cp "$SRC" "out/Clipz-Setup-$V.exe" && cp "$SRC" out/Clipz-Setup.exe
+          ls -la out
+          SHA=$(sha256sum "out/Clipz-Setup-$V.exe" | cut -d' ' -f1)
+          (cd out && sha256sum Clipz-Setup.exe "Clipz-Setup-$V.exe" > SHA256SUMS.txt)
+          NOTES=$(node -p "require('./src-tauri/tauri.conf.json').bundle.longDescription")
+          node -e "require('fs').writeFileSync('out/latest.json', JSON.stringify({ version: '$V', url: 'https://github.com/${{ github.repository }}/releases/download/v$V/Clipz-Setup-$V.exe', sha256: '$SHA', notes: process.argv[1] }))" "$(cat RELEASE_NOTES.txt 2>/dev/null || echo "$NOTES")"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V déjà publiée : seul l'installateur est remplacé"; gh release upload "v$V" "out/Clipz-Setup-$V.exe" out/SHA256SUMS.txt --clobber;
+          else gh release create "v$V" --title "Clipz $V" --notes-file <(cat RELEASE_NOTES.txt 2>/dev/null || echo "Clipz $V") "out/Clipz-Setup-$V.exe" out/SHA256SUMS.txt; fi
+          gh release view latest >/dev/null 2>&1 || gh release create latest --latest=false --title "Clipz (dernière version)" --notes "Toujours la dernière version de Clipz. Télécharge Clipz-Setup.exe."
+          gh release upload latest out/Clipz-Setup.exe out/latest.json out/SHA256SUMS.txt --clobber
