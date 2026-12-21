@@ -39,12 +39,12 @@ const gameCover = g => {
   return `${src ? `<img class="cover" src="${esc(src)}" loading="lazy" decoding="async" alt="">` : ''}<span class="cover-name">${brandIcon(g) ? `<img src="${brandIcon(g)}" alt="">` : ''}${esc(g)}</span>`;
 };
 const gamePicture = g => { const src = gameBackground(g); return src ? `<img class="game-backdrop" src="${esc(src)}" loading="lazy" decoding="async" alt=""><img class="game-picture" src="${esc(src)}" loading="lazy" decoding="async" alt="">` : gamePlaceholder(g); };
-const gbg = g => `background:${gameBackground(g) ? `linear-gradient(#0006,#0006),url('${esc(gameBackground(g))}') center / cover, ` : ''}linear-gradient(135deg,hsl(${hue(g)} 70% 45%),#120e0a)`;
+const gbg = g => `background:${gameBackground(g) ? `linear-gradient(#0006,#0006),url('${esc(gameBackground(g))}') center / cover, ` : ''}linear-gradient(135deg,hsl(${hue(g)} 70% 45%),#0b0e14)`;
 function card(c) {
   if (c.pending) return `<button class="card glass pending" disabled aria-busy="true"><div class="thumb"></div><div class="info"><b>Clip pris · ${esc(c.stage)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · disponible à la fin de la sauvegarde</span></small></div></button>`;
   const poster = !c.url && art[c.game]?.img ? ` style="background-image:url('${esc(art[c.game].img)}')"` : '';
   return `<button class="card glass" data-t="${esc(c.token)}"><div class="thumb"${poster}>${c.image ? `<img src="${esc(c.url)}" alt="" loading="lazy" decoding="async">` : c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">` : ''}</div>
-    <div class="info"><b>${c.fav ? '<span class="star">⭐</span>' : ''}${esc(c.name)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · ${when(c.at)} · ${size(c.size)}${c.image ? ' · 📸' : ''}${(() => { const k = /\((but|passe décisive|arrêt décisif|session)\)/i.exec(c.name)?.[1]; return k ? '' : c.marks?.length ? ` · 🔥 ${c.marks.length}` : ''; })()}</span></small></div></button>`;
+    <div class="info"><b>${c.fav ? '<svg class="star ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : ''}${esc(c.name)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · ${when(c.at)} · ${size(c.size)}${c.image ? ' · 📸' : ''}${(() => { const k = /\((but|passe décisive|arrêt décisif|session)\)/i.exec(c.name)?.[1]; return k ? '' : c.marks?.length ? ` · 🔥 ${c.marks.length}` : ''; })()}</span></small></div></button>`;
 }
 const emptyMsg = (t = 'Aucun clip ici pour l’instant') => `<div class="empty"><b>${t}</b>En jeu, appuie sur ${keyText(settings.hotClip ?? 'F8')} pour garder les ${settings.seconds ?? 30} dernières secondes.</div>`;
 const games = () => [...new Set(clips.map((c) => c.game))].sort((a, b) => clips.filter((c) => c.game === b).length - clips.filter((c) => c.game === a).length);
@@ -100,7 +100,7 @@ function render() {
   if (view === 'game') {
     const a = art[game] ?? {};
     const n = clips.filter((c) => c.game === game);
-    $('ghero').setAttribute('style', a.hero || a.img ? `background:url('${esc(a.hero ?? a.img)}') center / cover, linear-gradient(135deg,hsl(${hue(game)} 70% 45%),#120e0a)` : gbg(game));
+    $('ghero').setAttribute('style', a.hero || a.img ? `background:url('${esc(a.hero ?? a.img)}') center / cover, linear-gradient(135deg,hsl(${hue(game)} 70% 45%),#0b0e14)` : gbg(game));
     $('ghero').innerHTML = `<button class="back" data-v="jeux">‹ Jeux</button>${a.logo ? `<img class="glogo" src="${esc(a.logo)}" alt="${esc(game)}">` : `<h1>${esc(game)}</h1>`}<div class="gsub"><b>${n.filter((c) => !c.image).length}</b> clips · <b>${n.filter((c) => c.image).length}</b> captures<br><small>${size(n.reduce((t, c) => t + c.size, 0))}</small></div>`;
     $('ggrid').innerHTML = sorted(n.filter(match)).map(card).join('') || emptyMsg();
     return;
@@ -563,7 +563,7 @@ function paintProfile() {
 api.onAccount(async () => { compte = (await api.account())?.compte ?? null; paintProfile(); if (compte) { $('auth').hidden = true; if (view === 'reglages') paintSettings(); } });
 
 // ---------- Réglages ----------
-const THEMES = { jaune: '#ffc233', bleu: '#2f8bff', rouge: '#ff4d5e', violet: '#b36bff', vert: '#2ee07a', rose: '#ff5fb4' };
+const THEMES = { bleu: '#5b9cf0', rouge: '#ff4d5e', violet: '#b36bff', vert: '#2ee07a', rose: '#ff5fb4' };
 function pane(p) { document.querySelectorAll('#setnav button').forEach((b) => b.classList.toggle('on', b.dataset.p === p)); document.querySelectorAll('.pane').forEach((x) => x.classList.toggle('on', x.dataset.p === p)); }
 $('setnav').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) pane(b.dataset.p); });
 async function paintSettings() {
@@ -708,7 +708,7 @@ function paintPill() {
   const rec = settings.rec ?? 'off';
   $('replayPill').classList.toggle('on', rec === 'on'); $('replayPill').classList.toggle('wait', rec === 'wait');
   $('replayPill').querySelector('span').innerHTML = rec === 'on' ? `REC · ${keyText(settings.hotClip)}` : rec === 'wait' ? 'En attente d’un jeu' : settings.replay ? 'Replay…' : 'Replay en pause';
-  document.body.dataset.theme = settings.theme ?? 'jaune';
+  document.body.dataset.theme = settings.theme && settings.theme !== 'jaune' ? settings.theme : 'bleu';
 }
 
 // ---------- Mises à jour (comme le launcher) ----------
@@ -742,3 +742,21 @@ api.onUpdate(paintUpdate);
 })();
 
 
+
+// ---------- Icônes fines à la place des émojis (boutons, menus, titres), comme dans Pulse ----------
+const EMO = {"🎬": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"m2 11 20-4M7 6l2 4M13 5l2 4\"/>", "⚡": "<path d=\"M13 2 3 14h9l-1 8 10-12h-9l1-8Z\"/>", "🤖": "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z\"/>", "⌨": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10\"/>", "📁": "<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/>", "🎨": "<circle cx=\"13.5\" cy=\"6.5\" r=\"1\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\"/><path d=\"M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.7 5.7 0 0 0 22 9.7C22 5.4 17.5 2 12 2Z\"/>", "👤": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "⬆": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 12-4-4-4 4M12 16V8\"/>", "⚽": "<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>", "⭐": "<polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/>", "📊": "<path d=\"M3 3v18h18\"/><path d=\"M7 16v-4M12 16V8M17 16v-7\"/>", "🎞": "<rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"2.18\"/><path d=\"M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5\"/>", "📱": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "⏸": "<rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/>", "▶": "<polygon points=\"6 3 20 12 6 21 6 3\"/>", "⚙": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"/>", "🖥": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8M12 17v4\"/>", "🎮": "<path d=\"M6 11h4M8 9v4M15 12h.01M18 10h.01\"/><rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"6\"/>", "🎙": "<rect x=\"9\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M19 10v1a7 7 0 0 1-14 0v-1M12 18v4\"/>", "🗑": "<path d=\"M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/>", "🔗": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>", "💾": "<path d=\"M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z\"/><path d=\"M17 21v-8H7v8M7 3v5h8\"/>", "♻": "<path d=\"M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5\"/>", "✂": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12\"/>", "✏": "<path d=\"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z\"/>", "📤": "<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>", "💻": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M2 20h20\"/>", "🔑": "<circle cx=\"7.5\" cy=\"15.5\" r=\"5.5\"/><path d=\"m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3\"/>", "🔐": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "📸": "<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>", "🔴": "<circle cx=\"12\" cy=\"12\" r=\"6\"/>", "⏺": "<circle cx=\"12\" cy=\"12\" r=\"6\"/>", "⏹": "<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2\"/>", "📋": "<rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/>", "🚀": "<path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09ZM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z\"/>"};
+const EMO_RE = /^\s*(\p{Extended_Pictographic}|[\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff])\ufe0f?\s*/u;
+function iconify() {
+  for (const el of document.querySelectorAll('button, h3, .row > span, label.toggle, summary')) {
+    if (el.closest('#toast, .ctx, .viewer, .rvstars')) continue;
+    const t = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    const m = t?.textContent.match(EMO_RE); if (!m) continue;
+    t.textContent = t.textContent.slice(m[0].length);
+    const k = m[1], path = EMO[k] ?? EMO[k.replace(/\ufe0f/g, '')];
+    if (path) t.before(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), {}));
+    if (path) { const sv = t.previousSibling; sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('class', 'ico'); sv.innerHTML = path; }
+  }
+}
+let iconQueued = false;
+new MutationObserver(() => { if (!iconQueued) { iconQueued = true; requestAnimationFrame(() => { iconQueued = false; iconify(); }); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
+iconify();

@@ -1,11 +1,11 @@
-/* History Clips : même vibe que History Launcher (verre, néon, fond animé), accent au choix (jaune par défaut). */
+/* Clipz : même style que le launcher Pulse (noir, verre, blanc + bleu Pulse). */
 :root {
   --bg: #0b090e; --panel: #141118; --panel-2: #1b1720; --line: rgba(255, 255, 255, .07); --line-2: rgba(255, 255, 255, .12);
   --text: #f6f3ee; --muted: #9a9389; --red: #ef4444;
   --font: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
 }
 body[data-theme="jaune"] { --accent: #ffc233; --accent-2: #ff8a00; --on: #1a1206; --rgb: 255, 194, 51; }
-body[data-theme="bleu"] { --accent: #2f8bff; --accent-2: #1554d1; --on: #fff; --rgb: 47, 139, 255; }
+body[data-theme="bleu"] { --accent: #5b9cf0; --accent-2: #2563d9; --on: #05060a; --rgb: 91, 156, 240; }
 body[data-theme="rouge"] { --accent: #ff4d5e; --accent-2: #c81e3a; --on: #fff; --rgb: 255, 77, 94; }
 body[data-theme="violet"] { --accent: #b36bff; --accent-2: #6a2cff; --on: #fff; --rgb: 179, 107, 255; }
 body[data-theme="vert"] { --accent: #2ee07a; --accent-2: #0f9f55; --on: #06200f; --rgb: 46, 224, 122; }
@@ -101,14 +101,14 @@ main { grid-area: main; overflow-y: auto; padding: 22px 26px 34px; position: rel
 .gamegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .gcard { padding: 0; overflow: hidden; cursor: pointer; text-align: left; color: var(--text); transition: transform .25s, box-shadow .25s; border: 1px solid rgba(255, 255, 255, .12); }
 .gcard:hover { transform: translateY(-4px) scale(1.01); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .14), 0 20px 44px -18px rgba(var(--rgb), .55); }
-.gart { position: relative; aspect-ratio: 460 / 215; background: linear-gradient(135deg, rgba(var(--rgb), .5), #1a1510) center / cover; display: grid; place-items: center; }
+.gart { position: relative; aspect-ratio: 460 / 215; background: linear-gradient(135deg, rgba(var(--rgb), .5), #10141c) center / cover; display: grid; place-items: center; }
 .gart .gletter { font-size: 42px; font-weight: 800; color: rgba(255, 255, 255, .85); text-shadow: 0 4px 20px rgba(0, 0, 0, .5); }
 .gart::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, .55)); }
 .gmeta { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
 .gmeta .gico { width: 32px; height: 32px; }
 .gmeta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gmeta small { color: var(--muted); }
-.ghero { position: relative; height: 230px; border-radius: 22px; overflow: hidden; margin-bottom: 20px; background: linear-gradient(135deg, rgba(var(--rgb), .45), #120e0a) center / cover; display: flex; align-items: flex-end; padding: 24px; border: 1px solid rgba(255, 255, 255, .12); }
+.ghero { position: relative; height: 230px; border-radius: 22px; overflow: hidden; margin-bottom: 20px; background: linear-gradient(135deg, rgba(var(--rgb), .45), #0b0e14) center / cover; display: flex; align-items: flex-end; padding: 24px; border: 1px solid rgba(255, 255, 255, .12); }
 .ghero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8, 6, 10, .9), transparent 70%); }
 .ghero > * { position: relative; }
 .ghero img.glogo { max-height: 90px; max-width: 360px; filter: drop-shadow(0 6px 20px rgba(0, 0, 0, .7)); }
@@ -148,7 +148,7 @@ main { grid-area: main; overflow-y: auto; padding: 22px 26px 34px; position: rel
 select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, .35); color: var(--text); }
 .toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; color: #ddd5ca; }
 .toggle input { display: none; }
-.toggle span { width: 38px; height: 22px; border-radius: 99px; background: #2e2921; position: relative; flex: none; transition: background .2s; }
+.toggle span { width: 38px; height: 22px; border-radius: 99px; background: #1c2028; position: relative; flex: none; transition: background .2s; }
 .toggle span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
 .toggle input:checked + span { background: var(--accent); } .toggle input:checked + span::after { transform: translateX(16px); }
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -171,7 +171,7 @@ select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2)
 .btn.big { padding: 12px 18px; font-size: 15px; width: 100%; }
 .btn.danger { color: #ff8b8b; }
 kbd { display: inline-block; padding: 1px 7px; margin: 0 2px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, .35); font: 12px ui-monospace, monospace; color: var(--text); }
-dialog { border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; background: linear-gradient(160deg, rgba(34, 28, 24, .94), rgba(16, 13, 18, .96)); color: var(--text); padding: 18px; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .12), 0 40px 100px -30px #000, 0 0 60px -30px var(--accent); }
+dialog { border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; background: linear-gradient(160deg, rgba(20, 23, 30, .96), rgba(16, 13, 18, .96)); color: var(--text); padding: 18px; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .12), 0 40px 100px -30px #000, 0 0 60px -30px var(--accent); }
 dialog::backdrop { background: rgba(4, 3, 6, .7); backdrop-filter: blur(8px); }
 .viewer { width: min(1100px, 94vw); max-height: 96vh; overflow-y: auto; }
 .vhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -201,7 +201,7 @@ dialog::backdrop { background: rgba(4, 3, 6, .7); backdrop-filter: blur(8px); }
 .modal { width: min(460px, 92vw); }
 .modal input { width: 100%; margin: 4px 0; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, .35); color: var(--text); }
 .pick { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
-#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 14px; background: rgba(30, 25, 20, .92); backdrop-filter: blur(16px); border: 1px solid var(--line-2); box-shadow: 0 20px 40px -20px #000; z-index: 90; }
+#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 14px; background: rgba(20, 22, 28, .92); backdrop-filter: blur(16px); border: 1px solid var(--line-2); box-shadow: 0 20px 40px -20px #000; z-index: 90; }
 .card.pending { cursor: progress; opacity: .85; }
 .pending-label { display: flex; align-items: center; justify-content: center; height: 100%; padding: 20px; color: var(--accent, #ffc233); }
 
@@ -264,7 +264,7 @@ body.picking .card { outline: 2px dashed rgba(var(--rgb), .35); outline-offset: 
 
 /* Avis */
 .rvstars button { background: none; border: 0; font-size: 34px; color: rgba(255, 255, 255, .25); cursor: pointer; padding: 0 3px; }
-.rvstars button.on { color: #ffc233; text-shadow: 0 0 12px rgba(255, 194, 51, .7); }
+.rvstars button.on { color: var(--accent); text-shadow: 0 0 12px rgba(var(--rgb), .7); }
 #rvText { width: 100%; box-sizing: border-box; margin: 10px 0; }
 
 .gico.brand-icon { object-fit: contain; border-radius: 0; padding: 2px; }
@@ -284,7 +284,7 @@ body.picking .card { outline: 2px dashed rgba(var(--rgb), .35); outline-offset: 
    Plus de néon tournant, de bulles floues animées ni de flou d’arrière-plan :
    la fenêtre ne redessine plus rien en continu, même ouverte pendant une partie. */
 *, *::before, *::after { backdrop-filter: none !important; }
-.glass { background: linear-gradient(135deg, #1b1716, #141112); }
+.glass { background: linear-gradient(135deg, #14171e, #0e1117); }
 .top { background: #0e0b0d; }
 .tag, .back { background: rgba(0, 0, 0, .75); }
 #toast { background: #1e1914; }
@@ -297,7 +297,7 @@ dialog::backdrop { background: rgba(4, 3, 6, .82); }
 .card:hover, .gcard:hover { transform: none; }
 /* Menus de gauche : le fond de sélection colle au bord gauche, le texte reste en place */
 #nav button, .navlike, #games button { margin-left: -14px; width: calc(100% + 14px); padding-left: 27px; border-radius: 0 11px 11px 0; }
-.meter { flex: 1; max-width: 220px; height: 8px; border-radius: 99px; background: #2e2921; overflow: hidden; margin: 0 12px; }
+.meter { flex: 1; max-width: 220px; height: 8px; border-radius: 99px; background: #1c2028; overflow: hidden; margin: 0 12px; }
 .meter i { display: block; height: 100%; width: 0; background: var(--accent); }
 
 /* ---------- 0.10 : look moderne et sobre ---------- */
@@ -568,3 +568,25 @@ body.selecting .card .thumb { position: relative; }
 body.selecting .card .thumb::after { content: ''; position: absolute; top: 10px; right: 10px; z-index: 4; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .35); }
 body.selecting .card.chosen .thumb::after { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--accent); }
 body.selecting .card.chosen { box-shadow: 0 0 0 2px var(--accent) !important; }
+
+/* ---------- 1.0.7 : pareil que Pulse — bleu Pulse, rail avec halo, boutons en pilule, icônes fines ---------- */
+#nav button.on, .navlike.on { box-shadow: 0 0 26px rgba(var(--rgb), .7) !important; }
+/* Rail : nom de la page en bulle au survol, comme Pulse */
+#nav button, .navlike { position: relative; overflow: visible !important; }
+.side .lbl { display: block !important; position: absolute; left: 56px; top: 50%; transform: translate(-6px, -50%); white-space: nowrap; padding: 6px 11px; border-radius: 10px; font: 600 12px/1.2 var(--font); color: #fff; pointer-events: none; opacity: 0; transition: opacity .2s, transform .25s var(--ease); background: rgba(16, 19, 25, .92); border: 1px solid var(--line); z-index: 5; }
+#nav button:hover .lbl, .navlike:hover .lbl { opacity: 1; transform: translate(0, -50%); }
+/* Recherche au centre de la barre */
+.search { position: absolute; left: 50%; transform: translateX(-50%); }
+/* Boutons en pilule, blanc pour l'action principale avec halo bleu */
+.btn.play { box-shadow: 0 10px 34px rgba(var(--rgb), .35); }
+.btn.play:hover { box-shadow: 0 14px 44px rgba(var(--rgb), .55); }
+.btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.btn .ico, button .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+h3 .ico { width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.setnav button { display: flex; align-items: center; gap: 10px; }
+.card:hover, .gcard:hover .gart { box-shadow: 0 18px 40px rgba(0, 0, 0, .5), 0 0 0 2px #fff, 0 0 30px rgba(var(--rgb), .35); }
+.switch.on, .toggle input:checked + span { background: var(--accent); }
+.toggle input:checked + span::after { background: #fff; }
+.meter i, .updbar i { background: linear-gradient(90deg, var(--accent), #fff); }
+.seg button { display: inline-flex; align-items: center; gap: 8px; }
+.info .star.ico { width: 14px; height: 14px; fill: var(--accent); stroke: var(--accent); flex: none; }

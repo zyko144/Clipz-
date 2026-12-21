@@ -1,5 +1,4 @@
-Clipz 1.0.6
-- Sélection multiple : bouton « Sélectionner » dans Mes clips pour supprimer plusieurs clips d'un coup.
-- Noms automatiques : « But », « 2 buts », « Passe décisive », « Session de 45 min », sinon « Clip de 21h14 ».
-- Corrigé : « Revoir » en jeu (Ctrl+F8) ne s'ouvrait pas.
-- Revoir en jeu : bouton plein écran (la vidéo tourne en boucle, Échap pour fermer).
+Clipz 1.0.7 : même style que Pulse.
+- Plus de jaune : bleu Pulse partout, nouveau logo.
+- Menu de gauche comme Pulse : pastille blanche avec halo bleu, nom de la page au survol.
+- Recherche au centre, boutons en pilule avec icônes fines à la place des émojis.

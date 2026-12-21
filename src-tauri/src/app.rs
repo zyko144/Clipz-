@@ -52,7 +52,7 @@ pub fn app() -> &'static Arc<App> { APP.get().expect("Clipz pas démarré") }
 fn defaults() -> Map<String, Value> {
     let v = json!({ "replay": true, "seconds": 30, "height": 1080, "fps": 60, "quality": "ultra", "codec": "h264", "audio": true, "hotClip": "F8", "hotShot": "F9", "hotMark": "F7", "hotRec": "F10", "hotReplay": "CommandOrControl+F8",
         "micClean": true, "padClip": true, "padButton": "touchpad", "autoGoal": false, "autoMore": false, "autoPeaks": true, "actions": {}, "markers": [], "autostart": true, "favs": [], "names": {},
-        "source": "screen", "mic": false, "micVol": 100, "gameVol": 100, "onlyGame": true, "gamePriority": true, "maxGB": 0, "sound": true, "theme": "jaune", "art2": {}, "exes": {} });
+        "source": "screen", "mic": false, "micVol": 100, "gameVol": 100, "onlyGame": true, "gamePriority": true, "maxGB": 0, "sound": true, "theme": "bleu", "art2": {}, "exes": {} });
     v.as_object().unwrap().clone()
 }
 
@@ -67,6 +67,8 @@ impl App {
         let old = std::env::var("APPDATA").map(|a| PathBuf::from(a).join("History Clips").join("reglages.json")).ok();
         let text = std::fs::read_to_string(&file).ok().or_else(|| old.and_then(|o| std::fs::read_to_string(o).ok()));
         if let Some(Value::Object(m)) = text.and_then(|t| serde_json::from_str(&t).ok()) { for (k, v) in m { if k != "token" { st.insert(k, v); } } }
+        // Plus de jaune : même bleu que Pulse.
+        if st.get("theme").and_then(|v| v.as_str()) == Some("jaune") { st.insert("theme".into(), json!("bleu")); }
         // Les clips automatiques aux buts restent coupés (demande), les buts sont seulement marqués.
         if st.get("noAutoClip").is_none() { st.insert("autoGoal".into(), json!(false)); st.insert("autoMore".into(), json!(false)); st.insert("noAutoClip".into(), json!(true)); }
         let a = Arc::new(App {

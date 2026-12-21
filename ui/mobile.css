@@ -1,4 +1,4 @@
-:root { --bg: #0b0a0c; --card: #141317; --line: rgba(255, 255, 255, .08); --text: #f2eef4; --muted: #8d8794; --accent: #ffc233; --rgb: 255, 194, 51; --on: #1a1206; }
+:root { --bg: #0b0a0c; --card: #141317; --line: rgba(255, 255, 255, .08); --text: #f2eef4; --muted: #8d8794; --accent: #5b9cf0; --rgb: 91, 156, 240; --on: #1a1206; }
 body[data-theme="bleu"] { --accent: #2f8bff; --rgb: 47, 139, 255; --on: #fff; }
 body[data-theme="rouge"] { --accent: #ff4d5e; --rgb: 255, 77, 94; --on: #fff; }
 body[data-theme="violet"] { --accent: #b36bff; --rgb: 179, 107, 255; --on: #fff; }
