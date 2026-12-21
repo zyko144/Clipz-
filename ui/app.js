@@ -151,7 +151,7 @@ $('main').addEventListener('mouseover', (e) => {
   card.querySelector('.thumb').prepend(v);
 });
 $('main').addEventListener('mouseout', (e) => { const card = e.target.closest('.card'); const v = card?.querySelector('video'); if (v && !card.contains(e.relatedTarget)) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } });
-$('saveNow').addEventListener('click', async () => {
+$('saveNow')?.addEventListener('click', async () => {
   if ($('saveNow').disabled) return; $('saveNow').disabled = true; toast('🎬 Clip en cours d’enregistrement…');
   try { const r = await api.saveNow(); if (r) toast(r.ok ? '🎬 Clip enregistré' : r.error ?? 'Clip pas encore prêt'); }
   catch (e) { toast(`Clip non enregistré : ${e.message}`); }
@@ -665,13 +665,14 @@ document.querySelectorAll('[data-hk]').forEach((b) => b.addEventListener('click'
 let recTimer = null;
 function paintRec() {
   const at = settings.session, b = $('recBtn');
+  if (!b) return;
   b.classList.toggle('live', Boolean(at));
   if (!at) { clearInterval(recTimer); recTimer = null; b.textContent = '⏺ Enregistrer'; return; }
   const s = Math.max(0, Math.floor((Date.now() - at) / 1000));
   b.textContent = `⏹ Arrêter · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   recTimer ??= setInterval(paintRec, 1000);
 }
-$('recBtn').addEventListener('click', async () => {
+$('recBtn')?.addEventListener('click', async () => {
   const stopping = Boolean(settings.session);
   if (stopping) toast('⏹ Enregistrement arrêté : préparation de la vidéo…');
   const r = await api.session();
