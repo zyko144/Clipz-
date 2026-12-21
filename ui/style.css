@@ -501,7 +501,7 @@ dialog::backdrop { background: rgba(5, 6, 10, .7); backdrop-filter: blur(18px); 
 .viewer .vbar .btn.ghost:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 
 /* Maquette « Cinéma » : la vidéo prend tout l'écran, tout le reste flotte par-dessus en bas. */
-.viewer[data-layout=cinema] { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.viewer[data-layout=cinema] { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
 .viewer[data-layout=cinema][open] { display: grid; }
 .viewer[data-layout=cinema] .vhead { margin: 0; padding: 14px 20px; background: linear-gradient(#000c, transparent); position: relative; z-index: 2; }
 .viewer[data-layout=cinema] .vstage { width: auto; height: 100%; max-width: 100%; border-radius: 0; align-self: center; }
@@ -536,3 +536,16 @@ dialog::backdrop { background: rgba(5, 6, 10, .7); backdrop-filter: blur(18px); 
 .viewer .vgroup.vtrim { margin-left: auto; gap: 14px; }
 .viewer[data-layout=cinema] .trim { padding-bottom: 4px; }
 .viewer[data-layout=cinema] .vbar { padding-top: 10px; }
+
+/* Jeux : vraies jaquettes verticales, comme la bibliothèque Steam */
+.gamegrid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 18px; }
+.gcard { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0; overflow: visible; }
+.gcard .gart { aspect-ratio: 2 / 3; border-radius: 14px; overflow: hidden; position: relative; box-shadow: 0 14px 30px -18px #000; transition: transform .25s var(--ease), box-shadow .25s; }
+.gcard:hover { transform: none !important; }
+.gcard:hover .gart { transform: translateY(-4px); box-shadow: 0 18px 36px -16px #000, 0 0 0 2px rgba(255, 255, 255, .9); }
+.gart .cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.gart .cover-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font: 700 17px/1.15 var(--display); color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .82)); text-align: left; }
+.gart .cover-name img { width: 34px; height: 34px; object-fit: contain; }
+.gcard .gmeta { padding: 10px 2px 0; background: none; }
+.gcard .gmeta .gico { display: none; }
+.gcard .gmeta b { font-size: 14px; } .gcard .gmeta small { font-size: 12px; }

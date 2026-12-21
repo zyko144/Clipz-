@@ -261,15 +261,17 @@ pub fn stop_tunnel() {
 pub fn reset_mobile_key() { app().set("mobileKey", json!(new_key())); app().save(); std::thread::spawn(register_pc); }
 
 // ---------- Images des jeux : Steam (local puis en ligne), Pulse, icône du .exe ----------
-fn resize_jpg(src: &Path, dest: &Path) -> bool {
-    crate::media::run(&core::s(["-y".to_string(), "-i".into(), src.to_string_lossy().into(), "-vf".into(), "scale='min(960,iw)':'min(540,ih)':force_original_aspect_ratio=decrease".into(), "-q:v".into(), "4".into(), dest.to_string_lossy().into()]), true).is_ok() && dest.is_file()
+fn resize_jpg(src: &Path, dest: &Path, cover: bool) -> bool {
+    // Jaquette : format Steam 600×900 (2:3), recadrée si l'image source n'est pas exactement à ce format.
+    let vf = if cover { "scale=600:900:force_original_aspect_ratio=increase,crop=600:900" } else { "scale='min(960,iw)':'min(540,ih)':force_original_aspect_ratio=decrease" };
+    crate::media::run(&core::s(["-y".to_string(), "-i".into(), src.to_string_lossy().into(), "-vf".into(), vf.into(), "-q:v".into(), "3".into(), dest.to_string_lossy().into()]), true).is_ok() && dest.is_file()
 }
 fn steam_roots() -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = crate::win::steam_path().map(PathBuf::from).into_iter().collect();
     v.push(PathBuf::from(std::env::var("ProgramFiles(x86)").unwrap_or_else(|_| "C:\\Program Files (x86)".into())).join("Steam"));
     v
 }
-fn local_steam_art(name: &str, exe: &str) -> Option<PathBuf> {
+fn local_steam_art(name: &str, exe: &str, cover: bool) -> Option<PathBuf> {
     let mut bases = steam_roots();
     if let Some(m) = regex::Regex::new(r"(?i)^(.*)[\\/]steamapps[\\/]").unwrap().captures(exe) { bases.push(PathBuf::from(&m[1])); }
     let mut libs = bases.clone();
@@ -287,16 +289,18 @@ fn local_steam_art(name: &str, exe: &str) -> Option<PathBuf> {
         let mut files = vec![];
         for e in std::fs::read_dir(cache.join(id.to_string())).into_iter().flatten().flatten() {
             let n = e.file_name().to_string_lossy().to_lowercase();
-            if regex::Regex::new(r"^(header|library_hero)(_2x)?\.(jpg|png)$").unwrap().is_match(&n) { files.push(e.path()); }
-            if e.path().is_dir() { for e2 in std::fs::read_dir(e.path()).into_iter().flatten().flatten() { let n2 = e2.file_name().to_string_lossy().to_lowercase(); if n2.starts_with("header") || n2.starts_with("library_hero") { files.push(e2.path()); } } }
+            let wanted = |n: &str| if cover { n.starts_with("library_600x900") || n.starts_with("library_capsule") } else { n.starts_with("header") || n.starts_with("library_hero") };
+            if wanted(&n) && (n.ends_with(".jpg") || n.ends_with(".png")) { files.push(e.path()); }
+            if e.path().is_dir() { for e2 in std::fs::read_dir(e.path()).into_iter().flatten().flatten() { let n2 = e2.file_name().to_string_lossy().to_lowercase(); if wanted(&n2) { files.push(e2.path()); } } }
         }
-        for n in ["header.jpg", "library_hero.jpg"] { let f = cache.join(format!("{id}_{n}")); if f.is_file() { files.push(f); } }
-        files.sort_by_key(|f| { let s = f.to_string_lossy().to_lowercase(); (s.contains("hero"), s.contains("_2x")) });
+        let names: &[&str] = if cover { &["library_600x900_2x.jpg", "library_600x900.jpg"] } else { &["header.jpg", "library_hero.jpg"] };
+        for n in names { let f = cache.join(format!("{id}_{n}")); if f.is_file() { files.push(f); } }
+        files.sort_by_key(|f| { let s = f.to_string_lossy().to_lowercase(); (s.contains("hero"), !(cover && s.contains("_2x")), s.contains("_2x") && !cover) });
         if let Some(f) = files.into_iter().next() { return Some(f); }
     }
     None
 }
-fn pulse_art(name: &str) -> (Option<PathBuf>, Option<String>) {
+fn pulse_art(name: &str, cover: bool) -> (Option<PathBuf>, Option<String>) {
     let base = PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("com.ath.pulse");
     let cache: Value = std::fs::read_to_string(base.join("library-cache.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({}));
     let term = core::art_term(name);
@@ -305,8 +309,10 @@ fn pulse_art(name: &str) -> (Option<PathBuf>, Option<String>) {
     let key: String = g["key"].as_str().unwrap_or("").to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() || "_.-".contains(c) { c } else { '_' }).collect();
     let dir = base.join("art").join(key);
     let files: Vec<String> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
-    let f = ["hero", "cover"].iter().find_map(|k| files.iter().find(|x| x.starts_with(&format!("{k}.")) && !x.ends_with(".tmp"))).map(|f| dir.join(f));
-    (f, g["remoteArt"]["hero"].as_str().or(g["remoteArt"]["cover"].as_str()).map(String::from))
+    let order: [&str; 2] = if cover { ["cover", "hero"] } else { ["hero", "cover"] };
+    let f = if cover { files.iter().find(|x| x.starts_with("cover.") && !x.ends_with(".tmp")).map(|f| dir.join(f)) } else { order.iter().find_map(|k| files.iter().find(|x| x.starts_with(&format!("{k}.")) && !x.ends_with(".tmp"))).map(|f| dir.join(f)) };
+    let remote = if cover { g["remoteArt"]["cover"].as_str() } else { g["remoteArt"][order[0]].as_str().or(g["remoteArt"][order[1]].as_str()) };
+    (f, remote.map(String::from))
 }
 fn download_image(url: &str, dest: &Path) -> bool {
     let Ok(r) = agent().get(url).timeout(Duration::from_secs(8)).call() else { return false };
@@ -314,15 +320,15 @@ fn download_image(url: &str, dest: &Path) -> bool {
     let mut b = vec![]; if r.into_reader().take(8 * 1024 * 1024).read_to_end(&mut b).is_err() { return false; }
     std::fs::write(dest, b).is_ok()
 }
-fn cached_art(name: &str, exe: &str, remote: Option<String>) -> Option<String> {
+fn cached_art(name: &str, exe: &str, remote: Option<String>, cover: bool) -> Option<String> {
     let dir = app().data.join("game-art"); let _ = std::fs::create_dir_all(&dir);
     let key = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(name.as_bytes()));
-    let dest = dir.join(format!("{key}.jpg"));
+    let dest = dir.join(format!("{key}{}.jpg", if cover { "-cover" } else { "" }));
     if let Ok(b) = std::fs::read(&dest) { return Some(format!("data:image/jpeg;base64,{}", B64.encode(b))); }
-    let (pf, purl) = pulse_art(name);
-    let tmp = dir.join(format!("{key}.src"));
-    let src = local_steam_art(name, exe).or(pf).or_else(|| { let u = remote.or(purl)?; download_image(&u, &tmp).then(|| tmp.clone()) })?;
-    let ok = resize_jpg(&src, &dest); let _ = std::fs::remove_file(&tmp);
+    let (pf, purl) = pulse_art(name, cover);
+    let tmp = dir.join(format!("{key}{}.src", if cover { "-cover" } else { "" }));
+    let src = local_steam_art(name, exe, cover).or(pf).or_else(|| { let u = remote.or(purl)?; download_image(&u, &tmp).then(|| tmp.clone()) })?;
+    let ok = resize_jpg(&src, &dest, cover); let _ = std::fs::remove_file(&tmp);
     if !ok { return None; }
     // 128 fonds gardés au maximum.
     let mut all: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(&dir).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".jpg")).filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect();
@@ -345,12 +351,16 @@ fn exe_icon(exe: &str) -> Option<String> {
 fn steam_lookup(name: &str) -> Value {
     let mut a = json!({ "at": now_ms() });
     let term = core::art_term(name);
-    let Ok(r) = agent().get(&format!("https://store.steampowered.com/api/storesearch/?term={}&l=french&cc=FR", enc(&term))).timeout(Duration::from_secs(8)).call() else { return a };
-    let j: Value = r.into_json().unwrap_or(json!({}));
+    a["coverTried"] = json!(true);
+    let j: Value = agent().get(&format!("https://store.steampowered.com/api/storesearch/?term={}&l=french&cc=FR", enc(&term))).timeout(Duration::from_secs(8)).call().ok().and_then(|r| r.into_json().ok()).unwrap_or(json!({}));
     // Seulement si Steam trouve vraiment CE jeu (sinon « Bureau » ou « Chrome » donnaient un jeu au hasard).
-    let Some(id) = j["items"].as_array().into_iter().flatten().find(|x| x["name"].as_str().map(|n| core::art_match(&term, n)).unwrap_or(false)).and_then(|x| x["id"].as_u64()) else { return a };
+    // Jeux retirés de la recherche Steam mais dont les images existent toujours.
+    let known = [("rocketleague", 252950u64), ("grandtheftautov", 271590), ("garrysmod", 4000)];
+    let flat: String = term.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    let found = known.iter().find(|(k, _)| flat == *k).map(|(_, id)| *id);
+    let Some(id) = found.or_else(|| j["items"].as_array().into_iter().flatten().find(|x| x["name"].as_str().map(|n| core::art_match(&term, n)).unwrap_or(false)).and_then(|x| x["id"].as_u64())) else { return a };
     let classic = |f: &str| format!("https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/{f}");
-    a["img"] = json!(classic("header.jpg")); a["logo"] = json!(classic("logo.png")); a["hero"] = json!(classic("library_hero.jpg"));
+    a["img"] = json!(classic("header.jpg")); a["logo"] = json!(classic("logo.png")); a["hero"] = json!(classic("library_hero.jpg")); a["cover"] = json!(classic("library_600x900_2x.jpg"));
     let input = json!({ "ids": [{ "appid": id }], "context": { "language": "french", "country_code": "FR" }, "data_request": { "include_assets": true } });
     if let Ok(r) = agent().get(&format!("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json={}", enc(&input.to_string()))).timeout(Duration::from_secs(8)).call() {
         let j: Value = r.into_json().unwrap_or(json!({}));
@@ -359,6 +369,7 @@ fn steam_lookup(name: &str) -> Value {
             let u = |f: &Value| f.as_str().map(|f| format!("https://shared.akamai.steamstatic.com/store_item_assets/{}", fmt.replace("${FILENAME}", f)));
             if let Some(x) = u(&asf["header"]).or_else(|| u(&asf["main_capsule"])) { a["img"] = json!(x); }
             if let Some(x) = u(&asf["library_hero"]).or_else(|| u(&asf["library_hero_2x"])) { a["hero"] = json!(x); }
+            if let Some(x) = u(&asf["library_capsule_2x"]).or_else(|| u(&asf["library_capsule"])) { a["cover"] = json!(x); }
         }
     }
     a
@@ -368,12 +379,15 @@ pub fn games_art(names: &[String]) -> Value {
     for name in names.iter().take(40) {
         if core::art_term(name).is_empty() || name.to_lowercase().contains("roblox") { out.insert(name.clone(), json!({})); continue; }
         let exe = a.get("exes")[name].as_str().unwrap_or("").to_string();
-        let mut bg = cached_art(name, &exe, None);
+        let mut bg = cached_art(name, &exe, None, false);
+        let mut cover = cached_art(name, &exe, None, true);
         let mut info = a.get("art2")[name].clone();
-        let stale = !info.is_object() || now_ms() - info["at"].as_f64().unwrap_or(0.0) > if info["img"].is_string() { 30.0 } else { 7.0 } * 86_400_000.0;
-        if bg.is_none() && stale { info = steam_lookup(name); let mut st = a.st.lock().unwrap(); if let Some(Value::Object(m)) = st.get_mut("art2") { m.insert(name.clone(), info.clone()); } drop(st); a.save(); }
-        if bg.is_none() { if let Some(u) = info["img"].as_str() { bg = cached_art(name, &exe, Some(u.into())); } }
-        out.insert(name.clone(), json!({ "img": bg, "hero": bg, "icon": exe_icon(&exe) }));
+        let stale = !info.is_object() || info["coverTried"] != true || now_ms() - info["at"].as_f64().unwrap_or(0.0) > if info["img"].is_string() { 30.0 } else { 7.0 } * 86_400_000.0;
+        if (bg.is_none() || cover.is_none()) && stale { info = steam_lookup(name); let mut st = a.st.lock().unwrap(); if let Some(Value::Object(m)) = st.get_mut("art2") { m.insert(name.clone(), info.clone()); } drop(st); a.save(); }
+        if bg.is_none() { if let Some(u) = info["img"].as_str() { bg = cached_art(name, &exe, Some(u.into()), false); } }
+        // Vraie jaquette verticale (comme la bibliothèque Steam).
+        if cover.is_none() { if let Some(u) = info["cover"].as_str() { cover = cached_art(name, &exe, Some(u.into()), true); } }
+        out.insert(name.clone(), json!({ "img": bg, "hero": bg, "cover": cover, "icon": exe_icon(&exe) }));
     }
     Value::Object(out)
 }

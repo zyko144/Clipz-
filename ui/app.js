@@ -31,6 +31,13 @@ function gico(g) {
 }
 const gamePlaceholder = g => brandIcon(g) ? `<img class="game-brand" src="${brandIcon(g)}" alt="">` : `<span class="gletter">${esc(g.slice(0, 1))}</span>`;
 const gameBackground = g => /^bureau$/i.test(g) ? 'brands/windows-background.svg' : /roblox/i.test(g) ? 'brands/roblox-background.jpg' : art[g]?.img || clips.find(c => c.game === g && (c.thumb || c.image))?.thumb || clips.find(c => c.game === g && c.image)?.url;
+// Jaquette verticale façon bibliothèque Steam ; sinon une image du jeu recadrée avec son nom dessus.
+const gameCover = g => {
+  const c = art[g]?.cover;
+  if (c) return `<img class="cover" src="${esc(c)}" loading="lazy" decoding="async" alt="">`;
+  const src = /roblox/i.test(g) ? 'brands/roblox-cover.jpg' : gameBackground(g);
+  return `${src ? `<img class="cover" src="${esc(src)}" loading="lazy" decoding="async" alt="">` : ''}<span class="cover-name">${brandIcon(g) ? `<img src="${brandIcon(g)}" alt="">` : ''}${esc(g)}</span>`;
+};
 const gamePicture = g => { const src = gameBackground(g); return src ? `<img class="game-backdrop" src="${esc(src)}" loading="lazy" decoding="async" alt=""><img class="game-picture" src="${esc(src)}" loading="lazy" decoding="async" alt="">` : gamePlaceholder(g); };
 const gbg = g => `background:${gameBackground(g) ? `linear-gradient(#0006,#0006),url('${esc(gameBackground(g))}') center / cover, ` : ''}linear-gradient(135deg,hsl(${hue(g)} 70% 45%),#120e0a)`;
 function card(c) {
@@ -87,7 +94,7 @@ function render() {
   if (q && !['tout', 'favs', 'captures', 'game'].includes(view)) { show('tout'); return; }
   if (view === 'home') return renderHome();
   if (view === 'jeux') {
-    $('gamegrid').innerHTML = games().filter((g) => !q || g.toLowerCase().includes(q)).map((g) => { const n = clips.filter((c) => c.game === g); return `<button class="gcard glass" data-g="${esc(g)}"><div class="gart" style="background:linear-gradient(135deg,hsl(${hue(g)} 70% 25%),#120e0a)">${gamePicture(g)}</div><div class="gmeta">${gico(g)}<span><b>${esc(g)}</b><small>${n.filter((c) => !c.image).length} clips · ${n.filter((c) => c.image).length} captures · ${size(n.reduce((t, c) => t + c.size, 0))}</small></span></div></button>`; }).join('') || emptyMsg('Aucun jeu pour l’instant');
+    $('gamegrid').innerHTML = games().filter((g) => !q || g.toLowerCase().includes(q)).map((g) => { const n = clips.filter((c) => c.game === g); return `<button class="gcard glass" data-g="${esc(g)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(g)} 60% 28%),#0c0d12)">${gameCover(g)}</div><div class="gmeta">${gico(g)}<span><b>${esc(g)}</b><small>${n.filter((c) => !c.image).length} clips · ${n.filter((c) => c.image).length} captures · ${size(n.reduce((t, c) => t + c.size, 0))}</small></span></div></button>`; }).join('') || emptyMsg('Aucun jeu pour l’instant');
     return;
   }
   if (view === 'game') {
@@ -116,7 +123,7 @@ function renderHome() {
     <div class="heroact"><button type="button" class="btn" data-act="toggle">${settings.replay ? '⏸ Pause' : '▶ Activer'}</button><button type="button" class="btn" data-v="reglages">⚙ Réglages</button></div></section>
   <div class="stats"><div class="glass"><b>${vids.length}</b><small>clips</small></div><div class="glass"><b>${clips.length - vids.length}</b><small>captures</small></div><div class="glass"><b>${games().length}</b><small>jeux</small></div><div class="glass"><b>${size(clips.reduce((t, c) => t + c.size, 0))}</b><small>sur le disque</small></div></div>
   <div class="row-head"><h2>Derniers clips</h2>${vids.length > 6 ? '<button class="seeall" data-v="tout">Voir tout ›</button>' : ''}</div><div class="grid">${vids.slice(0, 6).map(card).join('') || emptyMsg()}</div>
-  ${games().length ? `<div class="row-head"><h2>Tes jeux</h2><button class="seeall" data-v="jeux">Voir tout ›</button></div><div class="gamegrid">${games().slice(0, 4).map((x) => `<button class="gcard glass" data-g="${esc(x)}"><div class="gart" style="background:linear-gradient(135deg,hsl(${hue(x)} 70% 25%),#120e0a)">${gamePicture(x)}</div><div class="gmeta">${gico(x)}<span><b>${esc(x)}</b><small>${clips.filter((c) => c.game === x).length} fichiers</small></span></div></button>`).join('')}</div>` : ''}`;
+  ${games().length ? `<div class="row-head"><h2>Tes jeux</h2><button class="seeall" data-v="jeux">Voir tout ›</button></div><div class="gamegrid">${games().slice(0, 6).map((x) => `<button class="gcard glass" data-g="${esc(x)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(x)} 60% 28%),#0c0d12)">${gameCover(x)}</div><div class="gmeta">${gico(x)}<span><b>${esc(x)}</b><small>${clips.filter((c) => c.game === x).length} fichiers</small></span></div></button>`).join('')}</div>` : ''}`;
 }
 
 // ---------- Navigation (un seul écouteur pour tous les clics) ----------
