@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Clipz</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/mobile.css">
+</head>
+<body data-theme="jaune">
+<section class="gate" id="gate" hidden>
+  <img src="/icon-192.png" alt="" class="glogo">
+  <h1>Clipz</h1>
+  <p class="sub" id="gateSub">Connecte-toi avec ton compte History pour retrouver les clips de ton PC.</p>
+  <form id="login">
+    <input id="email" type="email" autocomplete="email" placeholder="E-mail" required>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+    <button class="btn play" id="go">Se connecter</button>
+  </form>
+  <form id="twofa" hidden>
+    <p class="sub">🔐 Code à 6 chiffres de ton application d’authentification</p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" required>
+    <button class="btn play">Valider</button>
+  </form>
+  <div id="offline" hidden>
+    <p class="sub">💻 Ton PC n’est pas joignable.</p>
+    <ol class="steps"><li>Allume le PC et ouvre History Clips</li><li>Bouton <b>📱 Mobile</b> › Activer l’accès mobile</li><li>Reste connecté au même compte History</li></ol>
+    <button type="button" class="btn play" id="retry">↻ Réessayer</button>
+  </div>
+  <p class="err" id="err"></p>
+  <p class="fine" id="install">Astuce : « Ajouter à l’écran d’accueil » pour l’avoir comme une appli.</p>
+</section>
+<header class="top">
+  <div class="brand"><img src="/icon.png" alt=""><span>History <b>Clips</b></span></div>
+  <div class="topr"><button type="button" class="ib" id="refresh" title="Actualiser">↻</button><button type="button" class="ib" id="logout" title="Se déconnecter" hidden>⎋</button></div>
+</header>
+<div class="search"><input id="q" type="search" placeholder="Rechercher un clip, un jeu…" autocomplete="off"></div>
+<nav class="tabs" id="tabs">
+  <button data-v="tout" class="on">🎬 Clips</button>
+  <button data-v="jeux">🎮 Jeux</button>
+  <button data-v="favs">⭐ Favoris</button>
+  <button data-v="captures">📸 Captures</button>
+</nav>
+<div class="chips" id="chips"></div>
+<main id="grid" class="grid"></main>
+<p class="empty" id="empty" hidden></p>
+
+<section class="player" id="player" hidden>
+  <div class="phead"><button type="button" class="ib" id="back">‹</button><div class="ptitle"><b id="pName"></b><small id="pMeta"></small></div></div>
+  <video id="pVideo" controls playsinline preload="metadata"></video>
+  <img id="pImg" alt="" hidden>
+  <div class="marks" id="pMarks"></div>
+  <div class="pbar">
+    <button type="button" class="btn" id="pFav">☆ Favori</button>
+    <a class="btn" id="pDl" download>⬇ Télécharger</a>
+  </div>
+  <p class="fine">Qualité d’origine, sans recompression. Ton PC doit rester allumé avec History Clips ouvert.</p>
+</section>
+<div id="toast" hidden></div>
+<script src="/boot.js"></script>
+<script src="/mobile.js"></script>
+</body>
+</html>

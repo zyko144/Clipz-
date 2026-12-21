@@ -1,0 +1,20 @@
+:root { color-scheme: dark; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 4px; background: transparent; overflow: hidden; }
+aside { position: relative; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px 0 12px; border-radius: 12px; background: #121014e8; border: 1px solid #ffffff14; color: #f4f1f6; }
+#state { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 700; background: #ffc23322; color: #ffc233; }
+body.saved #state { background: #2ee07a22; color: #2ee07a; }
+body.error #state { background: #ff4d5e22; color: #ff4d5e; }
+body.saving #state { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+div { min-width: 0; flex: 1; line-height: 1.2; }
+strong { display: block; font-size: 13.5px; font-weight: 600; }
+p { margin: 1px 0 0; color: #9c96a3; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+aside::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: .75;
+  background: conic-gradient(from var(--a), transparent 0 62%, #ffc233 80%, #fff3c4 84%, #ffc233 88%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin 2.6s linear infinite; }
+body.saved aside::before { background: conic-gradient(from var(--a), transparent 0 62%, #2ee07a 80%, #d4ffe6 84%, #2ee07a 88%, transparent 100%); }
+body.error aside::before { background: conic-gradient(from var(--a), transparent 0 62%, #ff4d5e 80%, #ffd2d7 84%, #ff4d5e 88%, transparent 100%); }
+@keyframes spin { to { --a: 360deg; } }

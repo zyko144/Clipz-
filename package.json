@@ -1,0 +1,75 @@
+{
+  "name": "history-clips",
+  "productName": "History Clips",
+  "version": "0.16.0",
+  "releaseNotes": "History Clips devient Clipz. Nouveau bouton « Montage des buts » : les 12 secondes avant chaque but de tes clips, assemblées toutes seules. Icônes du menu bien centrées.",
+  "description": "Garde tes meilleurs moments de jeu : replay en fond, découpe, galerie par jeu et partage sur Discord",
+  "main": "src/main.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/test-clips.mjs && node test/test-updates.mjs && node test/test-replay.mjs && node test/test-recorder.mjs && node test/test-mediafile.mjs && node test/test-game-art.mjs && node test/test-native.mjs && node test/test-clip-notice.mjs && node test/test-capture-display.mjs && node test/test-capture-recovery.mjs && node test/test-save-flow.mjs && node test/test-pad.mjs",
+    "dist": "electron-builder --win",
+    "test:media": "node test/test-media.mjs"
+  },
+  "devDependencies": {
+    "electron": "^44.4.5",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9",
+    "ffmpeg-static": "^5.2.0",
+    "node-hid": "^3.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "build": {
+    "appId": "fr.historyia.clips",
+    "productName": "History Clips",
+    "files": [
+      "src/**/*",
+      "!**/node_modules/ffmpeg-static/ffmpeg*"
+    ],
+    "asarUnpack": [
+      "src/models/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "src/ui/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Clipz",
+      "artifactName": "History-Clips-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "perMachine": false,
+      "runAfterFinish": true
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/zyko144/vercel-ia-/releases/download/clips-latest"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "extraResources": [
+      {
+        "from": "bin/ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      }
+    ]
+  }
+}
