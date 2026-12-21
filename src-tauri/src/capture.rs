@@ -151,6 +151,8 @@ pub fn pick_mic(wanted: &str) -> Option<MicPick> {
     let host = cpal::default_host();
     let trial = regex::Regex::new(r"(?i)virtual audio cable|\bline \d+\b").unwrap();
     let names = input_names();
+    // Ancien identifiant (version Electron) ou micro débranché : choix automatique, sans alerte.
+    let wanted = if names.iter().any(|n| n == wanted) { wanted } else { "" };
     let def = host.default_input_device().and_then(|d| d.name().ok());
     let mut order: Vec<String> = vec![];
     let mut add = |n: &str| { if !n.is_empty() && !trial.is_match(n) && !order.iter().any(|x| x == n) && names.iter().any(|x| x == n) { order.push(n.to_string()); } };
