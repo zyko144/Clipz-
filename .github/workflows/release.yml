@@ -93,6 +93,6 @@ jobs:
           NOTES=$(node -p "require('./src-tauri/tauri.conf.json').bundle.longDescription")
           node -e "require('fs').writeFileSync('out/latest.json', JSON.stringify({ version: '$V', url: 'https://github.com/${{ github.repository }}/releases/download/v$V/Clipz-Setup-$V.exe', sha256: '$SHA', notes: process.argv[1] }))" "$(cat RELEASE_NOTES.txt 2>/dev/null || echo "$NOTES")"
           if gh release view "v$V" >/dev/null 2>&1; then echo "v$V déjà publiée : seul l'installateur est remplacé"; gh release upload "v$V" "out/Clipz-Setup-$V.exe" out/SHA256SUMS.txt --clobber;
-          else gh release create "v$V" --title "Clipz $V" --notes-file <(cat RELEASE_NOTES.txt 2>/dev/null || echo "Clipz $V") "out/Clipz-Setup-$V.exe" out/SHA256SUMS.txt; fi
+          else gh release create "v$V" --title "Clipz $V" --notes-file RELEASE_NOTES.txt "out/Clipz-Setup-$V.exe" out/SHA256SUMS.txt; fi
           gh release view latest >/dev/null 2>&1 || gh release create latest --latest=false --title "Clipz (dernière version)" --notes "Toujours la dernière version de Clipz. Télécharge Clipz-Setup.exe."
           gh release upload latest out/Clipz-Setup.exe out/latest.json out/SHA256SUMS.txt --clobber
