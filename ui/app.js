@@ -134,6 +134,7 @@ document.addEventListener('click', (e) => {
   const v = t.closest('[data-v]'); if (v) return show(v.dataset.v);
   const g = t.closest('[data-g]'); if (g) return show('game', g.dataset.g);
   const c = t.closest('[data-t]');
+  if (c && sel && !c.closest('dialog')) { const t2 = c.dataset.t; if (sel.has(t2)) sel.delete(t2); else sel.add(t2); return paintSel(); }
   if (c && picks && !c.closest('dialog')) { const k = picks.indexOf(c.dataset.t); if (k >= 0) picks.splice(k, 1); else picks.push(c.dataset.t); return paintPicks(); }
   if (c) return openViewer(clips.find((x) => x.token === c.dataset.t));
   const s = t.closest('#sort [data-s]'); if (s) { sortBy = s.dataset.s; document.querySelectorAll('#sort button').forEach((b) => b.classList.toggle('on', b === s)); return render(); }
@@ -370,6 +371,29 @@ $('vCompress')?.addEventListener('click', async () => {
 });
 $('vLink').addEventListener('click', () => shareLink(cur));
 
+// ---------- Sélection : cocher plusieurs clips pour les supprimer d'un coup ----------
+let sel = null;
+function paintSel() {
+  document.body.classList.toggle('selecting', Boolean(sel)); $('selBar').hidden = !sel;
+  document.querySelectorAll('.card').forEach((c) => c.classList.toggle('chosen', Boolean(sel?.has(c.dataset.t))));
+  if (!sel) return;
+  const n = sel.size; $('selCount').textContent = `${n} clip${n > 1 ? 's' : ''} sélectionné${n > 1 ? 's' : ''}`; $('selDelete').disabled = !n;
+}
+$('selectBtn').addEventListener('click', () => { picks = null; paintPicks(); sel = sel ? null : new Set(); paintSel(); });
+$('selCancel').addEventListener('click', () => { sel = null; paintSel(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && !document.querySelector('dialog[open]')) { sel = null; paintSel(); } });
+$('selDelete').addEventListener('click', () => {
+  const list = [...(sel ?? [])]; if (!list.length) return;
+  ask(`🗑 Supprimer ${list.length} clip${list.length > 1 ? 's' : ''} ?`, `<p class="fine">Ils partent dans la corbeille : tu peux encore les récupérer.</p><div class="choice"><button type="button" class="btn danger" data-to="yes">🗑 Supprimer</button><button type="button" class="btn" data-to="no">Annuler</button></div>`, null, async (v) => {
+    if (v !== 'yes') return;
+    sel = null; paintSel(); releaseClipMedia(); toast('🗑 Suppression…');
+    let ok = 0;
+    for (const t of list) { const r = await api.remove(t).catch(() => null); if (r?.ok || r === true) ok++; }
+    toast(ok === list.length ? `🗑 ${ok} clip${ok > 1 ? 's' : ''} supprimé${ok > 1 ? 's' : ''}` : `🗑 ${ok} sur ${list.length} supprimés (les autres sont en cours d’utilisation)`);
+    load();
+  });
+});
+
 // ---------- Montage : choisir plusieurs clips dans l'ordre, puis les assembler ----------
 let picks = null;
 function paintPicks() {
@@ -379,7 +403,7 @@ function paintPicks() {
   picks.forEach((t, i) => document.querySelector(`.card[data-t="${CSS.escape(t)}"] .thumb`)?.insertAdjacentHTML('beforeend', `<span class="pickn">${i + 1}</span>`));
   $('montageCount').textContent = `${picks.length} clip${picks.length > 1 ? 's' : ''} choisi${picks.length > 1 ? 's' : ''}`;
 }
-$('montageBtn').addEventListener('click', () => { picks = picks ? null : []; paintPicks(); if (picks) toast('🎞 Clique sur les clips à assembler, dans l’ordre'); });
+$('montageBtn').addEventListener('click', () => { sel = null; paintSel(); picks = picks ? null : []; paintPicks(); if (picks) toast('🎞 Clique sur les clips à assembler, dans l’ordre'); });
 $('montageCancel').addEventListener('click', () => { picks = null; paintPicks(); });
 $('duoGo').addEventListener('click', async () => {
   if (picks?.length !== 2) return toast('Choisis exactement 2 clips (ton point de vue et celui de ton pote).');

@@ -35,6 +35,16 @@ pub fn list_files() -> Vec<FileInfo> {
 }
 fn str_list(k: &str) -> Vec<String> { app().get(k).as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() }
 
+/// « Rocket League 2026-12-21 21-14-03 (coupé ab12cd)-ef34gh.mp4 » → « Clip de 21h14 · coupé »
+pub fn pretty_name(file: &str) -> String {
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"\d{4}-\d{2}-\d{2} (\d{2})-(\d{2})-\d{2}(?: \(([^)]*)\))?").unwrap());
+    let stem = file.rsplit_once('.').map(|(b, _)| b).unwrap_or(file);
+    let Some(c) = RE.captures(stem) else { return stem.to_string() };
+    let kind = if core::is_png(file) { "Capture" } else { "Clip" };
+    let tag = c.get(3).map(|t| t.as_str().split(' ').filter(|w| !(w.len() == 6 && w.chars().all(|x| x.is_ascii_hexdigit()))).collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty());
+    match tag { Some(t) => format!("{kind} de {}h{} · {t}", &c[1], &c[2]), None => format!("{kind} de {}h{}", &c[1], &c[2]) }
+}
+
 pub fn clip_list() -> Vec<Value> {
     let a = app();
     let mut out: Vec<Value> = a.pending.lock().unwrap().values().cloned().collect();
@@ -48,7 +58,7 @@ pub fn clip_list() -> Vec<Value> {
         let mut marks: Vec<f64> = markers.iter().filter(|m| **m <= f.mtime && **m >= f.mtime - (secs + 3.0) * 1000.0).map(|m| ((f.mtime - m) / 100.0).round() / 10.0).collect();
         for x in actions.get(&key).and_then(|v| v.as_array()).into_iter().flatten().filter_map(|x| x.as_f64()) { if marks.iter().all(|y| (y - x).abs() > 2.0) { marks.push(x); } }
         let ext = Path::new(&f.name).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-        let display = names.get(&key).and_then(|v| v.as_str()).map(String::from).unwrap_or_else(|| f.name.rsplit_once('.').map(|(b, _)| b.to_string()).unwrap_or(f.name.clone()));
+        let display = names.get(&key).and_then(|v| v.as_str()).map(String::from).unwrap_or_else(|| pretty_name(&f.name));
         out.push(json!({ "marks": marks, "token": t, "game": f.dir, "name": display, "file": f.name, "at": f.mtime, "size": f.size, "image": image, "fav": favs.contains(&key),
             "url": format!("{}f/{t}.{ext}", base_url()), "thumb": if image { Value::Null } else { json!(format!("{}t/{t}.jpg?v={}", base_url(), f.mtime.round())) } }));
     }

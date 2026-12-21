@@ -361,6 +361,24 @@ pub fn set_pad_clip() {
     r.pads = if want { let b = a.str("padButton"); Some(pad::watch(if b.is_empty() { "touchpad".into() } else { b }, || { if app().rec.lock().unwrap().state == "on" { std::thread::spawn(|| { save_clip(None, false, ""); }); } })) } else { None };
 }
 
+// ---------- Noms automatiques : « But », « 2 buts », « Session de 45 min »… ----------
+static ACTIONS: Mutex<Vec<(f64, &'static str)>> = Mutex::new(Vec::new());
+pub fn log_action(kind: &'static str) { let mut l = ACTIONS.lock().unwrap(); l.push((now_ms(), kind)); let n = l.len(); if n > 200 { l.drain(..n - 200); } }
+fn auto_name(session_at: Option<f64>, seconds: f64) -> Option<String> {
+    if let Some(at) = session_at { return Some(format!("Session de {} min", ((now_ms() - at) / 60_000.0).round().max(1.0))); }
+    let since = now_ms() - (seconds + 3.0) * 1000.0;
+    let l = ACTIONS.lock().unwrap();
+    let count = |k: &str| l.iter().filter(|(t, x)| *t >= since && *x == k).count();
+    match (count("but"), count("passe décisive"), count("arrêt décisif")) {
+        (0, 0, 0) => None,
+        (0, 0, _) => Some("Arrêt décisif".into()),
+        (0, 1, _) => Some("Passe décisive".into()),
+        (0, p, _) => Some(format!("{p} passes décisives")),
+        (1, _, _) => Some("But".into()),
+        (b, _, _) => Some(format!("{b} buts")),
+    }
+}
+
 // ---------- Sauvegarde d'un clip ----------
 pub fn pending_mark(token: &str, game: &str, stage: &str) {
     let a = app();
@@ -433,6 +451,10 @@ fn save_clip_work(game: Option<String>, session: bool, tag: &str) -> Result<(), 
         let suffix = if session { " (session)".to_string() } else if !tag.is_empty() { format!(" ({tag})") } else { String::new() };
         let out = dir.join(core::clip_name(&label, "mp4").replace(".mp4", &format!("{suffix}-{}.mp4", short())));
         std::fs::rename(&file, &out).map_err(|e| e.to_string())?;
+        if let Some(n) = auto_name(sess.as_ref().map(|s| s.at), a.i("seconds") as f64) {
+            let mut st = a.st.lock().unwrap();
+            if let Some(Value::Object(m)) = st.get_mut("names") { m.insert(out.to_string_lossy().to_string(), json!(n)); }
+        }
         a.pending.lock().unwrap().remove(&token);
         show_notice(&label, "saved", "");
         a.changed(); a.save();

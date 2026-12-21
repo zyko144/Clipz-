@@ -493,7 +493,7 @@ fn on_rl(raw: &str, replay: &mut bool) {
     }
 }
 fn rl_action(kind: &'static str, clip: bool) {
-    let a = app(); a.markers_push(); a.save();
+    let a = app(); a.markers_push(); a.save(); crate::app::log_action(kind);
     let mut last = RL_LAST_AUTO.lock().unwrap();
     if !clip || now_ms() - *last < 8000.0 || a.rec.lock().unwrap().state != "on" { return; }
     *last = now_ms();

@@ -282,6 +282,11 @@ pub fn native_capture_args(o: &CaptureOpts) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn pretty() {
+        assert_eq!(crate::gallery::pretty_name("Rocket League 2026-12-21 21-14-03-ab12cd.mp4"), "Clip de 21h14");
+        assert_eq!(crate::gallery::pretty_name("Rocket League 2026-12-21 21-14-03 (session)-ab12cd.mp4"), "Clip de 21h14 · session");
+        assert_eq!(crate::gallery::pretty_name("Fortnite 2026-12-21 09-05-00.png"), "Capture de 09h05");
+    }
     #[test] fn names() {
         assert_eq!(safe_name("Rocket: League?"), "Rocket League");
         assert_eq!(safe_name("con"), "con_");
