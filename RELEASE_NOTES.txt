@@ -1,5 +1,2 @@
-Clipz 1.0.3 : nouveau lecteur et vraies jaquettes.
-- Lecteur plein écran façon cinéma : la vidéo au centre, sans bandes autour, la découpe et les actions en bas sur une seule ligne.
-- Icônes refaites, plus simples. Boutons réduits à l'essentiel : Lien, TikTok / Shorts, Enregistrer sous, Couper.
-- Page Jeux : vraies jaquettes verticales comme dans la bibliothèque Steam (Steam sur le PC, Pulse ou en ligne).
-- Menu du clic droit opaque, toujours au-dessus des clips.
+Clipz 1.0.4 : barre du haut allégée.
+- Boutons « Enregistrer » et « Garder un clip » retirés de la barre du haut (F8, F10 et l'icône près de l'horloge font toujours le travail).
