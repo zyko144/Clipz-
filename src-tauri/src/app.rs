@@ -614,12 +614,13 @@ pub fn toggle_replay_view() {
     let key = a.str("hotReplay").replace("CommandOrControl", "Ctrl");
     let wa = win::work_area_of(game_display());
     let w = ((wa.width as f64 * 0.34).min(640.0)).round(); let h = (w * 9.0 / 16.0).round() + 28.0;
-    let url = format!("replay.html?src={}&key={}", percent_encoding::utf8_percent_encode(&src, percent_encoding::NON_ALPHANUMERIC), percent_encoding::utf8_percent_encode(&key, percent_encoding::NON_ALPHANUMERIC));
+    // Adresse et touche passées par un script de démarrage : une adresse « replay.html?src=… » n'était pas trouvée (la vidéo ne s'ouvrait pas).
+    let init = format!("window.__REVOIR = {};", json!({ "src": src, "key": key }));
     let hd = a.handle.clone();
     let f2 = file.clone();
     std::thread::spawn(move || {
         use tauri::{WebviewUrl, WebviewWindowBuilder};
-        if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App(url.into())).additional_browser_args(crate::WEB_ARGS).title("Revoir").inner_size(w, h)
+        if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App("replay.html".into())).initialization_script(&init).additional_browser_args(crate::WEB_ARGS).title("Revoir").inner_size(w, h)
             .decorations(false).resizable(false).always_on_top(true).skip_taskbar(true).focused(false).visible(false).build() {
             let _ = win2.set_position(tauri::PhysicalPosition::new(wa.x + wa.width - w as i32 - 24, wa.y + wa.height - h as i32 - 24));
             let _ = win2.set_ignore_cursor_events(true); let _ = win2.show();

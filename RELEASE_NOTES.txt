@@ -1,2 +1,4 @@
-Clipz 1.0.5 : boutons de la fenêtre refaits.
-- Réduire, agrandir et fermer : petits ronds avec des icônes fines (rouge sur la croix au survol).
+Clipz 1.0.6
+- Sélection multiple : bouton « Sélectionner » dans Mes clips pour supprimer plusieurs clips d'un coup.
+- Noms automatiques : « But », « 2 buts », « Passe décisive », « Session de 45 min », sinon « Clip de 21h14 ».
+- Corrigé : « Revoir » en jeu (Ctrl+F8) ne s'ouvrait pas.
