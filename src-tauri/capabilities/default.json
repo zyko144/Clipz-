@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Fenêtres de Clipz",
   "windows": ["main", "notice", "revoir"],
-  "permissions": ["core:default", "core:window:allow-start-dragging", "core:window:allow-toggle-maximize", "core:window:allow-destroy"]
+  "permissions": ["core:default", "core:window:allow-start-dragging", "core:window:allow-toggle-maximize", "core:window:allow-destroy", "core:window:allow-set-fullscreen"]
 }

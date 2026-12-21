@@ -5,3 +5,6 @@ video { display: block; width: 100%; height: calc(100% - 28px); object-fit: cont
 .bar i { flex: 1; height: 4px; border-radius: 4px; background: #2a2730; overflow: hidden; }
 .bar b { display: block; height: 100%; width: 0; background: #ffc233; }
 .bar small { color: #9c96a3; font-weight: 500; white-space: nowrap; }
+.bar button { width: 24px; height: 22px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #fff; cursor: pointer; }
+.bar button:hover { background: rgba(255, 255, 255, .12); }
+.bar button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

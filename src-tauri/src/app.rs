@@ -623,11 +623,13 @@ pub fn toggle_replay_view() {
         if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App("replay.html".into())).initialization_script(&init).additional_browser_args(crate::WEB_ARGS).title("Revoir").inner_size(w, h)
             .decorations(false).resizable(false).always_on_top(true).skip_taskbar(true).focused(false).visible(false).build() {
             let _ = win2.set_position(tauri::PhysicalPosition::new(wa.x + wa.width - w as i32 - 24, wa.y + wa.height - h as i32 - 24));
-            let _ = win2.set_ignore_cursor_events(true); let _ = win2.show();
+            let _ = win2.show();
         }
     });
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(30));
+        // En plein écran, on la laisse ouverte tant que tu regardes (elle se ferme en sortant du plein écran).
+        while app().handle.get_webview_window("revoir").and_then(|w| w.is_fullscreen().ok()).unwrap_or(false) { std::thread::sleep(Duration::from_secs(2)); }
         if let Some(w) = app().handle.get_webview_window("revoir") { let _ = w.destroy(); }
         std::thread::sleep(Duration::from_secs(2)); let _ = std::fs::remove_file(f2);
     });
