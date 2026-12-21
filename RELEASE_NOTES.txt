@@ -1,2 +1,2 @@
-Clipz 1.0.4 : barre du haut allégée.
-- Boutons « Enregistrer » et « Garder un clip » retirés de la barre du haut (F8, F10 et l'icône près de l'horloge font toujours le travail).
+Clipz 1.0.5 : boutons de la fenêtre refaits.
+- Réduire, agrandir et fermer : petits ronds avec des icônes fines (rouge sur la croix au survol).
