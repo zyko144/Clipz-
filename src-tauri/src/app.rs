@@ -481,7 +481,7 @@ pub fn show_notice(label: &str, phase: &str, detail: &str) {
         let pos = tauri::PhysicalPosition::new(wa.x + wa.width - 276, wa.y + 16);
         let w = match h.get_webview_window("notice") {
             Some(w) => w,
-            None => match WebviewWindowBuilder::new(&h, "notice", WebviewUrl::App("clip-notice.html".into()))
+            None => match WebviewWindowBuilder::new(&h, "notice", WebviewUrl::App("clip-notice.html".into())).additional_browser_args(crate::WEB_ARGS)
                 .title("Clipz").inner_size(260.0, 54.0).decorations(false).transparent(true).resizable(false).always_on_top(true).skip_taskbar(true).focused(false).shadow(false).visible(false)
                 .build() { Ok(w) => w, Err(_) => return },
         };
@@ -584,7 +584,7 @@ pub fn toggle_replay_view() {
     let f2 = file.clone();
     std::thread::spawn(move || {
         use tauri::{WebviewUrl, WebviewWindowBuilder};
-        if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App(url.into())).title("Revoir").inner_size(w, h)
+        if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App(url.into())).additional_browser_args(crate::WEB_ARGS).title("Revoir").inner_size(w, h)
             .decorations(false).resizable(false).always_on_top(true).skip_taskbar(true).focused(false).visible(false).build() {
             let _ = win2.set_position(tauri::PhysicalPosition::new(wa.x + wa.width - w as i32 - 24, wa.y + wa.height - h as i32 - 24));
             let _ = win2.set_ignore_cursor_events(true); let _ = win2.show();

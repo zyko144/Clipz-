@@ -69,8 +69,14 @@ jobs:
           $all = Get-Process -Id ($ids + $web) -ErrorAction SilentlyContinue
           $all | Sort-Object WorkingSet64 -Descending | Format-Table Name, Id, @{n='Mo';e={[math]::Round($_.WorkingSet64/1MB,1)}} | Out-String | Write-Host
           "Mémoire totale, fenêtre ouverte : {0:N0} Mo" -f (($all | Measure-Object WorkingSet64 -Sum).Sum / 1MB) | Write-Host
-          "Cœur Rust seul (fenêtre fermée) : {0:N0} Mo" -f ((Get-Process -Id $p.Id).WorkingSet64 / 1MB) | Write-Host
-          Stop-Process -Id ($ids + $web) -Force -ErrorAction SilentlyContinue
+          # Fenêtre fermée : elle est libérée au bout de 30 s, il ne reste que le cœur natif (+ ffmpeg pendant une partie).
+          [void]$p.CloseMainWindow()
+          Start-Sleep 40
+          if ($p.HasExited) { throw "Clipz s'est arrêté en fermant la fenêtre" }
+          $left = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -match 'fr.historyia.clips' } | ForEach-Object { $_.ProcessId }
+          $rest = Get-Process -Id (@($p.Id) + $left) -ErrorAction SilentlyContinue
+          "Mémoire totale, fenêtre fermée (en fond) : {0:N0} Mo ({1} processus WebView2 restants)" -f (($rest | Measure-Object WorkingSet64 -Sum).Sum / 1MB), @($left).Count | Write-Host
+          Stop-Process -Id ($ids + $web + $left) -Force -ErrorAction SilentlyContinue
 
       - name: Publication
         if: github.ref == 'refs/heads/main'

@@ -19,6 +19,8 @@ use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 type A = Option<Value>;
+/// Options de WebView2 identiques pour toutes les fenêtres : pas de services Edge inutiles (traduction, synchro, mises à jour de composants…).
+pub const WEB_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,msEdgeTranslate,AutofillServerCommunication,MediaSessionService,HardwareMediaKeyHandling,SpareRendererForSitePerProcess --disable-background-networking --disable-component-update --disable-sync --no-pings --disable-breakpad --js-flags=--max-old-space-size=192";
 fn st(v: &A) -> String { v.as_ref().and_then(|x| x.as_str()).unwrap_or("").to_string() }
 fn num(v: &A) -> Option<f64> { v.as_ref().and_then(|x| x.as_f64()) }
 fn strs(v: &A) -> Vec<String> { v.as_ref().and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() }
@@ -35,7 +37,7 @@ pub fn show_window() {
 }
 fn create_window(h: &tauri::AppHandle) {
     let Ok(w) = WebviewWindowBuilder::new(h, "main", WebviewUrl::App("index.html".into()))
-        .title("Clipz").inner_size(1280.0, 800.0).min_inner_size(960.0, 600.0).decorations(false).visible(false).center()
+        .additional_browser_args(WEB_ARGS).title("Clipz").inner_size(1280.0, 800.0).min_inner_size(960.0, 600.0).decorations(false).visible(false).center()
         .on_page_load(|w, p| { if matches!(p.event(), tauri::webview::PageLoadEvent::Finished) { let _ = w.show(); let _ = w.set_focus(); } })
         .build() else { return };
     let w2 = w.clone();
