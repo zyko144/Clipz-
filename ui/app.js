@@ -163,7 +163,7 @@ api.onFocus((f) => document.body.classList.toggle('idle', !f));
 api.onCaptureStats?.(stats => {
   $('captureStats').textContent = stats ? `Encodeur : ${Math.round(stats.fps)} i/s mesurées (cible ${stats.target}) · ${stats.duplicates} images répétées sur le dernier relevé` : 'La cadence mesurée apparaît pendant la capture native.';
 });
-api.onMax((m) => { document.querySelector('[data-win=max]').textContent = m ? '❐' : '▢'; });
+api.onMax((m) => { const b = document.querySelector('[data-win=max]'); b.innerHTML = m ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="9" width="10" height="10" rx="2"/><path d="M9 9V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; b.title = m ? 'Restaurer' : 'Agrandir'; });
 
 // ---------- Lecteur + découpe ----------
 function openViewer(c) {
