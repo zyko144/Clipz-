@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "clipz"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -588,7 +588,9 @@ dependencies = [
  "tungstenite",
  "ureq",
  "uuid",
+ "webview2-com",
  "windows 0.58.0",
+ "windows-core 0.62.2",
  "winreg 0.52.0",
 ]
 

@@ -1,6 +1,6 @@
 [package]
 name = "clipz"
-version = "1.0.0"
+version = "1.0.1"
 description = "Clipz : replay en fond, galerie par jeu, découpe et partage"
 edition = "2021"
 rust-version = "1.80"
@@ -38,6 +38,9 @@ percent-encoding = "2"
 [target.'cfg(windows)'.dependencies]
 hidapi = { version = "2", default-features = false, features = ["windows-native"] }
 winreg = "0.52"
+# Mêmes versions que Tauri/wry : réglage de la mémoire de WebView2
+webview2-com = "0.39"
+windows-core = "0.62"
 windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",

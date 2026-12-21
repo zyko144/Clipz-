@@ -44,14 +44,26 @@ fn create_window(h: &tauri::AppHandle) {
     w.on_window_event(move |e| match e {
         // Fermer = cacher ; la fenêtre est libérée 30 s plus tard (plus aucune mémoire prise par l'interface).
         WindowEvent::CloseRequested { api, .. } => {
-            api.prevent_close(); let _ = w2.hide();
+            api.prevent_close(); let _ = w2.hide(); memory_low(&w2, true);
             let serial = app().hidden_serial.fetch_add(1, Ordering::SeqCst) + 1;
             std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(30)); let a = app(); if a.hidden_serial.load(Ordering::SeqCst) == serial { if let Some(w) = a.handle.get_webview_window("main") { if !w.is_visible().unwrap_or(true) { let _ = w.destroy(); } } } });
         }
-        WindowEvent::Focused(f) => { let _ = w2.emit("win:focus", *f); }
+        WindowEvent::Focused(f) => { let _ = w2.emit("win:focus", *f); memory_low(&w2, !*f); }
         WindowEvent::Resized(_) => { let _ = w2.emit("win:max", w2.is_maximized().unwrap_or(false)); }
         _ => {}
     });
+}
+/// Fenêtre pas au premier plan : WebView2 rend sa mémoire (caches, images décodées) à Windows.
+pub fn memory_low(w: &tauri::WebviewWindow, low: bool) {
+    #[cfg(windows)]
+    let _ = w.with_webview(move |pw| unsafe {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL};
+        use windows_core::Interface;
+        if let Ok(core) = pw.controller().CoreWebView2() {
+            if let Ok(c) = core.cast::<ICoreWebView2_19>() { let _ = c.SetMemoryUsageTargetLevel(if low { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL }); }
+        }
+    });
+    #[cfg(not(windows))] { let _ = (w, low); }
 }
 #[tauri::command]
 fn win_ctl(a: A) {

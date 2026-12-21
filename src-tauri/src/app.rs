@@ -151,6 +151,7 @@ fn on_foreground(f: win::Fg) {
     if !a.b("replay") || (!a.b("onlyGame") && a.str("source") != "game") { return; }
     if game {
         a.no_game_serial.fetch_add(1, Ordering::SeqCst);
+        free_window_in_game();
         let (running, display) = { let r = a.rec.lock().unwrap(); (r.native.is_some() || a.starting.load(Ordering::SeqCst), r.display) };
         let moved = a.str("source") == "screen" && display.is_some() && display != Some(game_display());
         if !running || moved { restart_replay(); }
@@ -159,6 +160,16 @@ fn on_foreground(f: win::Fg) {
         let serial = a.no_game_serial.fetch_add(1, Ordering::SeqCst) + 1;
         std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(60)); let a = app(); if a.no_game_serial.load(Ordering::SeqCst) == serial && !in_game() { set_replay(false, true); } });
     }
+}
+/// En partie, la fenêtre de Clipz laissée derrière le jeu est libérée au bout d'1 min (rouverte d'un clic sur l'icône).
+static FREE_SERIAL: AtomicU64 = AtomicU64::new(0);
+fn free_window_in_game() {
+    let serial = FREE_SERIAL.fetch_add(1, Ordering::SeqCst) + 1;
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(60));
+        if FREE_SERIAL.load(Ordering::SeqCst) != serial || !in_game() { return; }
+        if let Some(w) = app().handle.get_webview_window("main") { if !w.is_focused().unwrap_or(true) { let _ = w.destroy(); } }
+    });
 }
 pub fn game_display() -> Rect {
     let a = app();

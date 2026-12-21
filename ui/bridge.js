@@ -19,6 +19,10 @@
     onCaptureStats: on('clips:captureStats'),
     onChanged: on('clips:changed'), onAccount: on('account:changed'), onUpdate: on('update:state'), onMax: on('win:max'), onFocus: on('win:focus'), onLinkLauncher: () => {},
   };
+  // Fenêtre pas au premier plan : animations en pause (le jeu garde la carte graphique pour lui).
+  const idle = (on) => document.body?.classList.toggle('idle', on);
+  addEventListener('blur', () => idle(true)); addEventListener('focus', () => idle(false));
+  document.addEventListener('visibilitychange', () => idle(document.hidden));
   // Barre de titre sans cadre : glisser la zone du haut déplace la fenêtre, double-clic agrandit.
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !e.target.matches?.('.top, .auth, .drag')) return;
