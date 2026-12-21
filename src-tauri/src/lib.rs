@@ -27,7 +27,8 @@ fn strs(v: &A) -> Vec<String> { v.as_ref().and_then(|x| x.as_array()).map(|a| a.
 pub fn show_window() {
     let a = app(); a.hidden_serial.fetch_add(1, Ordering::SeqCst);
     let h = a.handle.clone();
-    let _ = a.handle.run_on_main_thread(move || {
+    // Hors du fil principal : créer une fenêtre WebView2 depuis un gestionnaire d'évènement peut bloquer.
+    std::thread::spawn(move || {
         if let Some(w) = h.get_webview_window("main") { let _ = w.unminimize(); let _ = w.show(); let _ = w.set_focus(); return; }
         create_window(&h);
     });

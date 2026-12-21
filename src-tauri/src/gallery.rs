@@ -89,7 +89,7 @@ pub fn serve(file: &Path, range: Option<&str>, head: bool) -> (u16, Vec<(String,
         // Morceaux de 4 Mo max : la mémoire reste basse même sur un long clip.
         end = end.min(start + 4 * 1024 * 1024 - 1);
         status = 206; h.push(("Content-Range".into(), format!("bytes {start}-{end}/{size}")));
-    } else if !head && size > 8 * 1024 * 1024 {
+    } else if !head && size > 8 * 1024 * 1024 && ct.starts_with("video") {
         end = 4 * 1024 * 1024 - 1; status = 206; h.push(("Content-Range".into(), format!("bytes 0-{end}/{size}")));
     }
     let len = if size == 0 { 0 } else { end - start + 1 };

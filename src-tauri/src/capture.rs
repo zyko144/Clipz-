@@ -21,7 +21,7 @@ impl Native {
 impl Drop for Native { fn drop(&mut self) { self.stop(); } }
 
 /// Lance la capture vidéo ; attend de vraies images encodées (10 s max) avant de la déclarer prête.
-pub fn start_native(bin: &str, args: Vec<String>, buffer: Arc<ReplayBuffer>, on_stats: impl Fn(Stats) + Send + 'static, on_failure: impl Fn(String) + Send + 'static) -> Result<Native, String> {
+pub fn start_native(bin: &str, args: Vec<String>, fps: f64, buffer: Arc<ReplayBuffer>, on_stats: impl Fn(Stats) + Send + 'static, on_failure: impl Fn(String) + Send + 'static) -> Result<Native, String> {
     let mut cmd = Command::new(bin);
     win::hidden(cmd.args(&args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()));
     let mut child = cmd.spawn().map_err(|e| format!("ffmpeg introuvable ({e})"))?;
@@ -42,19 +42,21 @@ pub fn start_native(bin: &str, args: Vec<String>, buffer: Arc<ReplayBuffer>, on_
             if ready.load(Ordering::SeqCst) { (on_failure.lock().unwrap())(e) } else { let _ = tx.lock().unwrap().send(Err(e)); }
         })
     };
+    // Début réel de la vidéo = maintenant - images déjà encodées / i/s : sert à recaler le son au montage.
+    let first_frame: Arc<Mutex<Option<Instant>>> = Arc::new(Mutex::new(None));
     let mark_ready = { let (ready, tx) = (ready.clone(), Mutex::new(tx)); move || { if !ready.swap(true, Ordering::SeqCst) { let _ = tx.lock().unwrap().send(Ok(())); } } };
     let mark_ready = Arc::new(mark_ready);
     // Sortie vidéo → tampon du replay
     {
         let (fail, stopped, mark_ready) = (fail.clone(), stopped.clone(), mark_ready.clone());
         std::thread::spawn(move || {
-            let mut buf = vec![0u8; 256 * 1024]; let mut total = 0usize;
+            let _ = &mark_ready;
+            let mut buf = vec![0u8; 256 * 1024];
             loop {
                 match stdout.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
                         if stopped.load(Ordering::SeqCst) { return; }
-                        total += n; if total > 512 * 1024 { mark_ready(); }
                         if let Err(e) = buffer.push("video", &buf[..n]) { fail(e); return; }
                     }
                 }
@@ -64,7 +66,7 @@ pub fn start_native(bin: &str, args: Vec<String>, buffer: Arc<ReplayBuffer>, on_
     }
     // Progression ffmpeg → images par seconde réelles
     {
-        let (fail, mark_ready) = (fail.clone(), mark_ready.clone());
+        let (fail, mark_ready, first_frame) = (fail.clone(), mark_ready.clone(), first_frame.clone());
         std::thread::spawn(move || {
             let mut values = std::collections::HashMap::<String, String>::new();
             let mut prev: Option<(Instant, f64, f64)> = None; let mut errors = String::new();
@@ -77,7 +79,11 @@ pub fn start_native(bin: &str, args: Vec<String>, buffer: Arc<ReplayBuffer>, on_
                 if k != "progress" { continue; }
                 let num = |k: &str| values.get(k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
                 let (frames, dup) = (num("frame"), num("dup_frames"));
-                if frames > 0.0 { mark_ready(); }
+                if frames > 0.0 {
+                    let mut ff = first_frame.lock().unwrap();
+                    if ff.is_none() { *ff = Instant::now().checked_sub(Duration::from_secs_f64(frames / fps.max(1.0))).or(Some(Instant::now())); }
+                    drop(ff); mark_ready();
+                }
                 let now = Instant::now();
                 if let Some((at, pf, pd)) = prev { let el = now.duration_since(at).as_secs_f64(); if el > 0.0 { on_stats(Stats { fps: ((frames - pf) / el).max(0.0), duplicates: (dup - pd).max(0.0), dropped: num("drop_frames"), pending_mb: 0.0 }); } }
                 prev = Some((now, frames, dup)); values.clear();
@@ -87,7 +93,7 @@ pub fn start_native(bin: &str, args: Vec<String>, buffer: Arc<ReplayBuffer>, on_
         });
     }
     match rx.recv_timeout(Duration::from_secs(10)) {
-        Ok(Ok(())) => Ok(Native { child, stopped, started_at: Instant::now() }),
+        Ok(Ok(())) => { let started_at = first_frame.lock().unwrap().unwrap_or_else(Instant::now); Ok(Native { child, stopped, started_at }) }
         Ok(Err(e)) => Err(e),
         Err(_) => { fail("Capture native sans image".into()); Err("Capture native sans image".into()) }
     }
@@ -207,6 +213,8 @@ pub fn start_audio(bin: &str, kind: &'static str, mic_name: Option<&str>, buffer
     let mut stdin = child.stdin.take().unwrap();
     let mut stdout = child.stdout.take().unwrap();
     let child = Arc::new(Mutex::new(Some(child)));
+    // Échantillons arrivés pendant le démarrage : jetés, la piste commence maintenant.
+    while rx.try_recv().is_ok() {}
     // Décalage par rapport au début de la vidéo, pour recaler les pistes au montage du clip.
     buffer.set_offset(kind, video_start.elapsed().as_secs_f64() * 1000.0);
     // PCM → ffmpeg, avec du silence ajouté quand Windows n'envoie rien (aucun son joué) : piste continue, à vitesse réelle.

@@ -277,7 +277,7 @@ fn start_capture(generation: u64) -> Result<(), String> {
                 std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(delay)); if app().b("replay") { restart_replay(); } });
             } else { let mut r = a.rec.lock().unwrap(); r.state = format!("error:{err}"); drop(r); a.changed(); a.notify("Replay indisponible", "La capture s'arrête toute seule : vérifie le pilote de ta carte graphique."); }
         };
-        match capture::start_native(&bin, args, buffer.clone(), on_stats, on_failure) {
+        match capture::start_native(&bin, args, fps as f64, buffer.clone(), on_stats, on_failure) {
             Ok(n) => { native = Some(n); used = mode; break; }
             Err(e) => { last_err = e; if !current(generation) { return Ok(()); } }
         }
@@ -474,7 +474,8 @@ pub fn show_notice(label: &str, phase: &str, detail: &str) {
     let serial = a.notice_serial.fetch_add(1, Ordering::SeqCst) + 1;
     let payload = json!({ "id": serial, "game": label, "phase": phase, "detail": detail, "sound": phase == "saving" && a.get("sound") != json!(false) });
     let h = a.handle.clone();
-    let _ = a.handle.run_on_main_thread(move || {
+    // Fenêtre créée hors du fil principal (sinon blocage possible avec WebView2).
+    std::thread::spawn(move || {
         use tauri::{WebviewUrl, WebviewWindowBuilder};
         let wa = win::work_area_at_cursor();
         let pos = tauri::PhysicalPosition::new(wa.x + wa.width - 276, wa.y + 16);
@@ -485,13 +486,10 @@ pub fn show_notice(label: &str, phase: &str, detail: &str) {
                 .build() { Ok(w) => w, Err(_) => return },
         };
         let _ = w.set_position(pos); let _ = w.set_ignore_cursor_events(true);
-        let w2 = w.clone(); let p2 = payload.clone();
         // Laisser la page se charger la première fois avant d'envoyer le message.
-        std::thread::spawn(move || {
-            for _ in 0..20 { if w2.emit("clip-notice:show", p2.clone()).is_ok() { break; } std::thread::sleep(Duration::from_millis(50)); }
-            std::thread::sleep(Duration::from_millis(250)); let _ = w2.emit("clip-notice:show", p2);
-            let _ = w2.show();
-        });
+        let _ = w.emit("clip-notice:show", payload.clone());
+        std::thread::sleep(Duration::from_millis(300)); let _ = w.emit("clip-notice:show", payload);
+        let _ = w.show();
     });
     let ms = match phase { "error" => 4500, "saved" => 1800, _ => 6000 };
     std::thread::spawn(move || {
@@ -584,9 +582,9 @@ pub fn toggle_replay_view() {
     let url = format!("replay.html?src={}&key={}", percent_encoding::utf8_percent_encode(&src, percent_encoding::NON_ALPHANUMERIC), percent_encoding::utf8_percent_encode(&key, percent_encoding::NON_ALPHANUMERIC));
     let hd = a.handle.clone();
     let f2 = file.clone();
-    let _ = a.handle.run_on_main_thread(move || {
+    std::thread::spawn(move || {
         use tauri::{WebviewUrl, WebviewWindowBuilder};
-        if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App(url.into())).title("Revoir").inner_size(w, h).position(0.0, 0.0)
+        if let Ok(win2) = WebviewWindowBuilder::new(&hd, "revoir", WebviewUrl::App(url.into())).title("Revoir").inner_size(w, h)
             .decorations(false).resizable(false).always_on_top(true).skip_taskbar(true).focused(false).visible(false).build() {
             let _ = win2.set_position(tauri::PhysicalPosition::new(wa.x + wa.width - w as i32 - 24, wa.y + wa.height - h as i32 - 24));
             let _ = win2.set_ignore_cursor_events(true); let _ = win2.show();
