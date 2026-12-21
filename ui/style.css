@@ -460,3 +460,79 @@ dialog::backdrop { background: rgba(5, 6, 10, .7); backdrop-filter: blur(18px); 
 .info .meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcard .gart::after { display: none; }
 .gart .gletter { display: none; }
+
+/* ---------- Lecteur v2 : simple et épuré (maquette « Épuré » par défaut) ---------- */
+.viewer { width: min(1180px, 94vw); max-height: 94vh; padding: 18px 20px 20px; background: #0c0d12; border: 1px solid rgba(255, 255, 255, .08); border-radius: 20px; box-shadow: 0 40px 120px -30px #000; overflow-y: auto; }
+.viewer .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.viewer .vhead { gap: 16px; margin-bottom: 14px; }
+.vtitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vtitle h2 { margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vtitle small { color: var(--muted); font-size: 12.5px; }
+.viewer .vtools { align-items: center; gap: 4px; }
+.viewer .ib { width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: rgba(245, 247, 250, .72); }
+.viewer .ib:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.viewer .ib.on { color: var(--accent); } .viewer .ib.on .i-star { fill: currentColor; }
+.viewer .ib.danger:hover { background: rgba(255, 77, 94, .14); color: #ff6b78; border: 0; }
+.vsep { width: 1px; height: 20px; background: rgba(255, 255, 255, .1); margin: 0 6px; }
+.vstage { --ar: 1.7778; position: relative; margin: 0 auto; aspect-ratio: var(--ar); width: min(100%, calc(60vh * var(--ar))); border-radius: 14px; overflow: hidden; background: #000; }
+.vstage video, .vstage img, .viewer #vVideo, .viewer #vImg { width: 100%; height: 100%; max-height: none; display: block; object-fit: contain; border-radius: 0; background: transparent; }
+.viewer .trim { margin: 16px 0 0; padding: 0; gap: 12px; background: none; border: 0; box-shadow: none; }
+.viewer .tl { height: 64px; margin: 0 24px; border-radius: 10px; background: #15161c; }
+.viewer .strip { border-radius: 10px; }
+.viewer .shade.l { border-radius: 10px 0 0 10px; } .viewer .shade.r { border-radius: 0 10px 10px 0; }
+.viewer .shade { background: rgba(12, 13, 18, .72); }
+.viewer .sel { border-width: 3px 0; border-radius: 3px; box-shadow: none; }
+.viewer .sel .h { width: 20px; top: -3px; bottom: -3px; box-shadow: none; }
+.viewer .sel .h[data-h=a] { left: -20px; border-radius: 8px 0 0 8px; } .viewer .sel .h[data-h=b] { right: -20px; border-radius: 0 8px 8px 0; }
+.viewer .sel .h::after { width: 2px; height: 22px; }
+.viewer .trimbar { justify-content: flex-start; gap: 6px; }
+.tbtn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .04); color: var(--text); font: 500 13px var(--font); cursor: pointer; }
+.tbtn:hover { background: rgba(255, 255, 255, .09); } .tbtn.only { padding: 0 9px; }
+.tbtn .tc { padding: 0; background: none; font: 600 12.5px ui-monospace, monospace; color: var(--text); }
+.viewer .tsel { margin-left: 10px; color: var(--accent); font-weight: 600; font-size: 13px; }
+.viewer .trimbar .hint { margin-left: auto; color: #6f6b78; font-size: 12px; }
+.viewer .trimbar .hint kbd { font: 600 10.5px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .14); margin: 0 3px 0 8px; color: #b9b4c0; background: none; }
+.viewer #doTrim { margin-left: 12px; }
+.viewer .vbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.viewer .vgroup { gap: 6px; flex-wrap: wrap; }
+.viewer .vgroup small { display: none; }
+.viewer .vbar .btn, .viewer #doTrim { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 11px; font: 500 13.5px var(--font); backdrop-filter: none; }
+.viewer .vbar .btn.ghost { background: transparent; border-color: transparent; color: rgba(245, 247, 250, .8); }
+.viewer .vbar .btn.ghost:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+
+/* Maquette « Cinéma » : la vidéo prend tout l'écran, tout le reste flotte par-dessus en bas. */
+.viewer[data-layout=cinema] { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.viewer[data-layout=cinema][open] { display: grid; }
+.viewer[data-layout=cinema] .vhead { margin: 0; padding: 14px 20px; background: linear-gradient(#000c, transparent); position: relative; z-index: 2; }
+.viewer[data-layout=cinema] .vstage { width: auto; height: 100%; max-width: 100%; border-radius: 0; align-self: center; }
+.viewer[data-layout=cinema] .trim, .viewer[data-layout=cinema] .vbar { margin: 0; padding: 12px 20px; border: 0; background: rgba(12, 13, 18, .92); }
+.viewer[data-layout=cinema] .vbar { padding-bottom: 16px; }
+
+
+
+/* Menu du clic droit : opaque, net, au-dessus de tout */
+.ctx[popover] { position: fixed; inset: auto; margin: 0; z-index: 1000; min-width: 240px; padding: 6px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: #16171d; color: var(--text); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .75), 0 0 0 1px rgba(0, 0, 0, .4); display: none; flex-direction: column; }
+.ctx[popover]:popover-open { display: flex; }
+.ctx button { display: flex; align-items: center; gap: 10px; font: 500 13.5px var(--font); color: var(--text); }
+.ctx button:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.ctx .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; flex: none; }
+.ctx .danger, .ctx .danger:hover { color: #ff6b78; } .ctx .danger:hover { background: rgba(255, 77, 94, .12); }
+.ctx hr { border-top-color: rgba(255, 255, 255, .08); }
+
+/* Lecteur : actions réduites à l'essentiel */
+.viewer .trimbar { gap: 8px; }
+.viewer .tsel { margin-left: auto; margin-right: 4px; }
+.viewer #doTrim { margin-left: 4px; }
+.viewer .vbar { justify-content: flex-start; }
+.viewer .vgroup + .vgroup { margin-left: auto; }
+.viewer .ib:focus { outline: none; } .viewer .ib:focus-visible { outline: 2px solid rgba(var(--rgb), .6); outline-offset: 1px; }
+
+/* Découpe : juste la sélection et Couper */
+.viewer .trimbar { justify-content: flex-end; }
+.viewer .tsel { margin-left: 0; }
+
+/* Une seule ligne en bas : partager / créer à gauche, sélection + Couper à droite */
+.viewer .vgroup + .vgroup { margin-left: 0; }
+.viewer .vgroup.vtrim { margin-left: auto; gap: 14px; }
+.viewer[data-layout=cinema] .trim { padding-bottom: 4px; }
+.viewer[data-layout=cinema] .vbar { padding-top: 10px; }

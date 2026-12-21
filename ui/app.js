@@ -163,10 +163,11 @@ function openViewer(c) {
   if (!c || c.pending) return;
   releaseClipMedia(); cur = c;
   $('vStatus').hidden = true;
-  $('vTitle').textContent = `${c.name} · ${c.game}`;
-  $('vImg').hidden = !c.image; $('vVideo').hidden = c.image; $('trim').hidden = c.image; $('vExport').hidden = c.image; $('vCopy').hidden = !c.image; $('vGif').hidden = c.image; $('vCompress').hidden = c.image; $('vVertical').hidden = c.image; document.querySelectorAll('.vgroup')[1].hidden = c.image;
+  $('vTitle').textContent = c.name; $('vSub').textContent = [c.game, when(c.at), c.size ? size(c.size) : ''].filter(Boolean).join(' · ');
+  $('vStage').style.removeProperty('--ar');
+  $('vImg').hidden = !c.image; $('vVideo').hidden = c.image; $('trim').hidden = c.image; $('doTrim').hidden = c.image; $('tSel').hidden = c.image; $('vExport').hidden = c.image; $('vCopy').hidden = !c.image;   $('vVertical').hidden = c.image; document.querySelectorAll('.vgroup')[1].hidden = c.image;
   if (c.image) $('vImg').src = c.url; else { $('vVideo').src = c.url; $('vVideo').load(); $('vVideo').play().catch(e => { if (cur === c && e.name !== 'AbortError') { $('vStatus').hidden = false; $('vStatus').textContent = 'Clique sur Lecture. Si le clip reste bloqué, ouvre-le depuis son dossier ou réessaie sa réparation.'; } }); }
-  $('vFav').textContent = c.fav ? '★' : '☆'; $('vFav').classList.toggle('on', Boolean(c.fav));
+  $('vFav').classList.toggle('on', Boolean(c.fav));
   $('viewer').showModal();
 }
 // ---------- Découpe : timeline avec poignées, bande d'images, lecture de la sélection ----------
@@ -188,11 +189,12 @@ async function clipAction(c, fn) {
   finally { clipBusy.delete(c.token); }
 }
 let dur = 0; let tA = 0; let tB = 0; let selPlay = false;
+const selLabel = (on) => { if ($('playSel')) $('playSel').innerHTML = on ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span>' : '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Lire la sélection</span>'; };
 const pct = (t) => `${dur ? (t / dur) * 100 : 0}%`;
 function paintTrim() {
   $('tlSel').style.left = pct(tA); $('tlSel').style.width = `calc(${pct(tB)} - ${pct(tA)})`;
   $('shadeL').style.width = pct(tA); $('shadeR').style.width = `calc(100% - ${pct(tB)})`;
-  $('oStart').textContent = sec(tA); $('oEnd').textContent = sec(tB); $('tSel').textContent = `Sélection : ${sec(tB - tA)}`;
+  $('tSel').textContent = `Sélection : ${sec(tB - tA)}`;
 }
 const setA = (t) => { tA = Math.max(0, Math.min(t, tB - 0.5)); paintTrim(); };
 const setB = (t) => { tB = Math.min(dur, Math.max(t, tA + 0.5)); paintTrim(); };
@@ -209,13 +211,16 @@ V.addEventListener('error', async () => {
   await load(); const fixed = clips.find(x => x.token === r.token);
   if (fixed && cur === c && $('viewer').open) { repaired.add(fixed.token); openViewer(fixed); toast('✅ Copie réparée créée'); }
 });
-V.addEventListener('loadedmetadata', () => { dur = Number.isFinite(V.duration) ? V.duration : 0; tA = 0; tB = dur; paintTrim(); filmstrip(cur); paintMarks(); });
+// Le lecteur prend le format exact de la vidéo : aucune bande noire autour.
+const fitStage = (w, h) => { if (w && h) $('vStage').style.setProperty('--ar', String(w / h)); };
+$('vImg').addEventListener('load', () => fitStage($('vImg').naturalWidth, $('vImg').naturalHeight));
+V.addEventListener('loadedmetadata', () => { fitStage(V.videoWidth, V.videoHeight); dur = Number.isFinite(V.duration) ? V.duration : 0; tA = 0; tB = dur; paintTrim(); filmstrip(cur); paintMarks(); });
 // Marqueurs posés en jeu (touche F7) : repères sur la timeline, clic = on y va
 function paintMarks() { $('tl').querySelectorAll('.mk').forEach((x) => x.remove()); for (const b of cur?.marks ?? []) { const t = dur - b; if (t >= 0 && t <= dur) $('tl').insertAdjacentHTML('beforeend', `<button type="button" class="mk" style="left:${pct(t)}" data-mk="${t}" title="Marqueur à ${sec(t)}"></button>`); } }
 $('tl').addEventListener('pointerdown', (e) => { const m = e.target.closest('[data-mk]'); if (m) { e.stopPropagation(); V.currentTime = Number(m.dataset.mk); } }, true);
 V.addEventListener('timeupdate', () => {
   $('tlPh').style.left = pct(V.currentTime);
-  if (selPlay && V.currentTime >= tB) { V.pause(); V.currentTime = tA; selPlay = false; $('playSel').textContent = '▶ Lire la sélection'; }
+  if (selPlay && V.currentTime >= tB) { V.pause(); V.currentTime = tA; selPlay = false; selLabel(false); }
 });
 // Bande d'images : 10 vignettes prises dans la vidéo
 async function filmstrip(c) {
@@ -266,12 +271,12 @@ $('tl').addEventListener('pointerdown', (e) => {
   };
   tl.addEventListener('pointermove', move); tl.addEventListener('pointerup', up); tl.addEventListener('pointercancel', up);
 });
-$('setA').addEventListener('click', () => setA(V.currentTime));
-$('setB').addEventListener('click', () => setB(V.currentTime));
-$('resetSel').addEventListener('click', () => { tA = 0; tB = dur; paintTrim(); });
-$('playSel').addEventListener('click', () => {
-  if (selPlay) { V.pause(); selPlay = false; $('playSel').textContent = '▶ Lire la sélection'; return; }
-  V.currentTime = tA; V.play().catch(() => {}); selPlay = true; $('playSel').textContent = '⏸ Pause';
+$('setA')?.addEventListener('click', () => setA(V.currentTime));
+$('setB')?.addEventListener('click', () => setB(V.currentTime));
+$('resetSel')?.addEventListener('click', () => { tA = 0; tB = dur; paintTrim(); });
+$('playSel')?.addEventListener('click', () => {
+  if (selPlay) { V.pause(); selPlay = false; selLabel(false); return; }
+  V.currentTime = tA; V.play().catch(() => {}); selPlay = true; selLabel(true);
 });
 document.addEventListener('keydown', (e) => {
   if (!$('viewer').open || cur?.image || e.target.matches('input, textarea')) return;
@@ -296,8 +301,8 @@ $('doTrim').addEventListener('click', () => {
     load();
   });
 });
-$('vFav').addEventListener('click', async () => { cur.fav = await api.fav(cur.token); $('vFav').textContent = cur.fav ? '★' : '☆'; $('vFav').classList.toggle('on', Boolean(cur.fav)); toast(cur.fav ? '⭐ Ajouté aux favoris' : 'Retiré des favoris'); load(); });
-$('vRename').addEventListener('click', () => ask('✏ Renommer le clip', `<input type="text" id="mName" maxlength="80" value="${esc(cur.name)}">`, async () => { await api.rename(cur.token, $('mName').value); $('vTitle').textContent = `${$('mName').value} · ${cur.game}`; load(); }));
+$('vFav').addEventListener('click', async () => { cur.fav = await api.fav(cur.token); $('vFav').classList.toggle('on', Boolean(cur.fav)); toast(cur.fav ? '⭐ Ajouté aux favoris' : 'Retiré des favoris'); load(); });
+$('vRename').addEventListener('click', () => ask('✏ Renommer le clip', `<input type="text" id="mName" maxlength="80" value="${esc(cur.name)}">`, async () => { await api.rename(cur.token, $('mName').value); $('vTitle').textContent = $('mName').value || cur.name; load(); }));
 $('vFolder').addEventListener('click', () => api.open(cur.token, 'folder'));
 $('vCopy').addEventListener('click', async () => toast((await api.copy(cur.token)) ? '📋 Image copiée' : 'Copie impossible'));
 $('vExport').addEventListener('click', async () => { toast('⬇ Export en MP4…'); const c = cur; const r = await clipAction(c, () => api.exportMp4(c.token)); if (!r?.cancelled) toast(r?.ok ? '⬇ Exporté en MP4' : r?.error ?? 'Export impossible'); });
@@ -317,7 +322,7 @@ $('vDelete').addEventListener('click', () => confirmDelete(cur, () => $('viewer'
 $('viewer').addEventListener('close', () => { releaseClipMedia(); cur = null; });
 
 // ---------- Discord ----------
-$('vDiscord').addEventListener('click', () => shareDiscord(cur));
+$('vDiscord')?.addEventListener('click', () => shareDiscord(cur));
 // Envoi : serveur History Clips, un autre serveur où le bot est (salon « clips-history »), ou en privé à un ami
 async function shareDiscord(c) {
   if (!c) return;
@@ -345,13 +350,13 @@ async function shareLink(c) {
   toast(r?.ok ? '🔗 Lien copié ! Colle-le où tu veux (valable 7 jours)' : r?.error ?? 'Lien impossible');
 }
 $('vVertical').addEventListener('click', () => vertical(cur));
-$('vGif').addEventListener('click', async () => {
+$('vGif')?.addEventListener('click', async () => {
   const c = cur, full = !dur || (tA < 0.05 && tB > dur - 0.05);
   toast(full ? '🎞 GIF des 15 premières secondes… (choisis un passage avec les poignées pour le viser)' : '🎞 Création du GIF…');
   const r = await clipAction(c, () => api.gif(c.token, full ? 0 : tA, full ? null : tB));
   toast(r?.ok ? '🎞 GIF prêt (dans le même dossier)' : r?.error ?? 'GIF impossible');
 });
-$('vCompress').addEventListener('click', async () => {
+$('vCompress')?.addEventListener('click', async () => {
   const c = cur; toast('🗜 Compression pour Discord…');
   const r = await clipAction(c, () => api.compress(c.token));
   toast(r?.ok ? `🗜 Version Discord prête : ${String(r.mb ?? '').replace('.', ',')} Mo` : r?.error ?? 'Compression impossible'); if (r?.ok) load();
@@ -406,12 +411,15 @@ $('discordBtn')?.addEventListener('click', async () => { toast('🎮 Ouverture d
 $('launcherLink')?.addEventListener('click', async () => { const has = await api.launcher(); toast(has ? '🚀 Ouverture de History Launcher…' : '⬇ Page de téléchargement de History Launcher'); });
 
 // ---------- Clic droit sur un clip ----------
-const menu = document.createElement('div'); menu.className = 'ctx glass'; menu.hidden = true; document.body.append(menu);
+const MI = {play:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>',copy:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',send:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',link:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',phone:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',download:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',star:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',pencil:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',folder:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',trash:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>'};
+// Menu dans la couche du dessus (popover) : toujours au-dessus des clips, jamais caché derrière.
+const menu = document.createElement('div'); menu.className = 'ctx'; menu.popover = 'manual'; document.body.append(menu);
+Object.defineProperty(menu, 'hidden', { get: () => !menu.matches(':popover-open'), set: (v) => { try { v ? menu.hidePopover() : menu.showPopover(); } catch { /* déjà dans cet état */ } } });
 document.addEventListener('contextmenu', (e) => {
   const el = e.target.closest('[data-t]'); if (!el) return;
   e.preventDefault();
   const c = clips.find((x) => x.token === el.dataset.t); if (!c) return;
-  menu.innerHTML = `<b>${esc(c.name)}</b><button data-m="open">▶ Ouvrir</button>${c.image ? '<button data-m="copy">📋 Copier l’image</button>' : '<button data-m="discord">📤 Envoyer sur Discord</button><button data-m="link">🔗 Copier un lien de partage</button><button data-m="vertical">📱 Exporter en vertical</button><button data-m="export">⬇ Exporter en MP4</button>'}<button data-m="fav">${c.fav ? '⭐ Retirer des favoris' : '⭐ Ajouter aux favoris'}</button><button data-m="rename">✏ Renommer</button><button data-m="folder">📁 Afficher dans le dossier</button><hr><button data-m="delete" class="danger">🗑 Supprimer</button>`;
+  menu.innerHTML = `<b>${esc(c.name)}</b><button data-m="open">${MI.play}Ouvrir</button>${c.image ? `<button data-m="copy">${MI.copy}Copier l’image</button>` : `<button data-m="link">${MI.link}Copier un lien de partage</button><button data-m="vertical">${MI.phone}Exporter en vertical</button><button data-m="export">${MI.download}Exporter en MP4</button>`}<button data-m="fav">${MI.star}${c.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button><button data-m="rename">${MI.pencil}Renommer</button><button data-m="folder">${MI.folder}Afficher dans le dossier</button><hr><button data-m="delete" class="danger">${MI.trash}Supprimer</button>`;
   menu.hidden = false;
   menu.style.left = `${Math.min(e.clientX, innerWidth - menu.offsetWidth - 8)}px`; menu.style.top = `${Math.min(e.clientY, innerHeight - menu.offsetHeight - 8)}px`;
   menu.onclick = async (ev) => {

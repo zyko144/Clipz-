@@ -1,4 +1,4 @@
-Clipz 1.0.2 : voix et image bien synchronisées.
-- Corrigé : la voix (et le son du PC) pouvait glisser derrière l'image au fil du clip. La piste son reste maintenant calée sur l'horloge.
-- Nouveau réglage « Synchro de la voix » (Paramètres › Enregistrement) pour compenser la latence de Voicemeeter ou d'un casque sans fil.
-- Toujours : WebView2 en mémoire basse hors premier plan et fenêtre libérée pendant les parties.
+Clipz 1.0.3 : nouveau lecteur de clips.
+- Lecteur plein écran façon cinéma : la vidéo au centre, sans bandes autour, la découpe et les actions en bas sur une seule ligne.
+- Icônes refaites, plus simples. Boutons réduits à l'essentiel : Lien, TikTok / Shorts, Enregistrer sous, Couper.
+- Menu du clic droit opaque, toujours au-dessus des clips.

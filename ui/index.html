@@ -142,37 +142,40 @@
   </div>
 </section>
 
-<dialog id="viewer" class="viewer">
-  <div class="vhead"><h2 id="vTitle"></h2><div class="vtools"><button type="button" class="ib" id="vFav" title="Favori">☆</button><button type="button" class="ib" id="vRename" title="Renommer">✏</button><button type="button" class="ib" id="vFolder" title="Ouvrir le dossier">📁</button><button type="button" class="ib danger" id="vDelete" title="Supprimer">🗑</button><button type="button" class="ib x" data-close title="Fermer">✕</button></div></div>
+<dialog id="viewer" class="viewer" data-layout="cinema">
+  <header class="vhead">
+    <div class="vtitle"><h2 id="vTitle"></h2><small id="vSub"></small></div>
+    <div class="vtools">
+      <button type="button" class="ib" id="vFav" title="Favori"><svg class="i i-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button type="button" class="ib" id="vRename" title="Renommer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+      <button type="button" class="ib" id="vFolder" title="Ouvrir le dossier"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button>
+      <button type="button" class="ib danger" id="vDelete" title="Supprimer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+      <span class="vsep"></span>
+      <button type="button" class="ib" data-close title="Fermer (Échap)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+  </header>
   <p id="vStatus" class="fine" role="status" hidden></p>
-  <video id="vVideo" controls></video><img id="vImg" alt="" hidden>
-  <div class="trim glass" id="trim">
-    <div class="trimhead"><b>✂ Découper</b><span class="tsel" id="tSel"></span><span class="hint"><kbd>I</kbd> début · <kbd>O</kbd> fin · <kbd>Espace</kbd> lecture</span></div>
+  <div class="vstage" id="vStage"><video id="vVideo" controls></video><img id="vImg" alt="" hidden></div>
+  <div class="trim" id="trim">
     <div class="tl" id="tl">
       <div class="strip" id="strip"></div>
       <div class="shade l" id="shadeL"></div><div class="shade r" id="shadeR"></div>
       <div class="sel" id="tlSel"><i class="h" data-h="a"></i><i class="h" data-h="b"></i></div>
       <div class="ph" id="tlPh"></div>
     </div>
-    <div class="trimbar">
-      <button type="button" class="btn sm" id="setA" title="Début à la position actuelle (I)">⇤ <span class="tc" id="oStart">0,0 s</span></button>
-      <button type="button" class="btn sm" id="playSel">▶ Lire la sélection</button>
-      <button type="button" class="btn sm" id="setB" title="Fin à la position actuelle (O)"><span class="tc" id="oEnd">0,0 s</span> ⇥</button>
-      <button type="button" class="btn sm ghost" id="resetSel" title="Tout sélectionner">↺</button>
-      <button type="button" class="btn play" id="doTrim">✂ Couper</button>
-    </div>
   </div>
   <div class="vbar">
     <div class="vgroup"><small>Partager</small>
-      <button type="button" class="btn play" id="vDiscord">📤 Discord</button>
-      <button type="button" class="btn" id="vLink">🔗 Lien</button>
-      <button type="button" class="btn" id="vCopy" hidden>📋 Copier</button>
+      <button type="button" class="btn play" id="vLink"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Lien</button>
+      <button type="button" class="btn" id="vCopy" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copier</button>
     </div>
     <div class="vgroup"><small>Créer</small>
-      <button type="button" class="btn" id="vVertical">📱 TikTok / Shorts</button>
-      <button type="button" class="btn" id="vGif">🎞 GIF</button>
-      <button type="button" class="btn" id="vCompress">🗜 Léger (10 Mo)</button>
-      <button type="button" class="btn" id="vExport">⬇ Enregistrer sous</button>
+      <button type="button" class="btn ghost" id="vVertical"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>TikTok / Shorts</button>
+      <button type="button" class="btn ghost" id="vExport"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Enregistrer sous</button>
+    </div>
+    <div class="vgroup vtrim">
+      <span class="tsel" id="tSel"></span>
+      <button type="button" class="btn play" id="doTrim"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>Couper</button>
     </div>
   </div>
 </dialog>
