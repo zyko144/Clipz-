@@ -1,4 +1,4 @@
-Clipz 1.0.1 : encore moins de mémoire.
-- Quand Clipz n'est pas au premier plan, WebView2 rend sa mémoire à Windows et toutes les animations s'arrêtent.
-- En partie, la fenêtre laissée derrière le jeu est libérée au bout d'1 minute (un clic sur l'icône la rouvre).
-- Fond flouté calculé en petit puis agrandi : même rendu, beaucoup moins de mémoire graphique.
+Clipz 1.0.2 : voix et image bien synchronisées.
+- Corrigé : la voix (et le son du PC) pouvait glisser derrière l'image au fil du clip. La piste son reste maintenant calée sur l'horloge.
+- Nouveau réglage « Synchro de la voix » (Paramètres › Enregistrement) pour compenser la latence de Voicemeeter ou d'un casque sans fil.
+- Toujours : WebView2 en mémoire basse hors premier plan et fenêtre libérée pendant les parties.

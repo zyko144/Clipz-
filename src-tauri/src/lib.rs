@@ -232,6 +232,7 @@ fn open_url(u: &str) { #[cfg(windows)] { let mut c = std::process::Command::new(
     if has("mobile") { let on = p["mobile"].as_bool().unwrap_or(false); ap.set("mobile", json!(on)); std::thread::spawn(move || net::set_mobile(on)); }
     if p["mobileReset"].as_bool() == Some(true) { net::reset_mobile_key(); }
     for k in ["micVol", "gameVol"] { if let Some(x) = n(k) { ap.set(k, json!(x.clamp(0, 200))); } }
+    if let Some(x) = n("micDelay") { ap.set("micDelay", json!(x.clamp(-500, 500))); }
     if has("autostart") { let on = p["autostart"].as_bool().unwrap_or(false); ap.set("autostart", json!(on)); if !cfg!(debug_assertions) { win::set_autostart(on); } }
     for k in ["hotClip", "hotShot", "hotMark", "hotRec", "hotReplay"] {
         let Some(v) = p[k].as_str() else { continue };

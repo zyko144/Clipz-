@@ -62,6 +62,7 @@
           <div class="row"><span>Micro utilisé</span><select id="sMicDev"><option value="">Micro par défaut de Windows</option></select></div>
           <div class="row"><span>Tester le micro <small class="fine" id="micInfo">parle pendant 5 s</small></span><span class="meter"><i id="micLvl"></i></span><button type="button" class="btn sm" id="micTest">🎙 Tester</button></div>
           <div class="row"><span>Volume du micro dans le clip</span><span class="rng"><input type="range" id="sMicVol" min="0" max="200" step="10"><output id="oMicVol">100 %</output></span></div>
+          <div class="row"><span>Synchro de la voix <small class="fine">voix en retard sur l'image : va vers la gauche</small></span><span class="rng"><input type="range" id="sMicDelay" min="-400" max="400" step="20"><output id="oMicDelay">0 ms</output></span></div>
           <p class="fine">Audio à 48 kHz : musique stéréo préservée, sans réduction de bruit ni gain automatique. Avec le micro, le MP4 conserve aussi les pistes micro seul et jeu + musique seuls, à leur volume d’origine.</p>
           <label class="toggle"><input type="checkbox" id="sSound"><span></span>Petit son de confirmation quand un clip est gardé</label>
         </div>

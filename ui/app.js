@@ -541,6 +541,7 @@ async function paintSettings() {
   $('sQuality').value = s.quality ?? 'ultra'; $('sCodec').value = s.codec ?? 'h264';
   $('sAudio').checked = s.audio; $('sMic').checked = Boolean(s.mic); $('sMicVol').value = String(s.micVol ?? 100); $('oMicVol').textContent = `${s.micVol ?? 100} %`; $('sSound').checked = s.sound; $('sOnlyGame').checked = s.onlyGame; $('sPriority').checked = s.gamePriority; $('sAuto').checked = s.autostart;
   $('sGameVol').value = String(s.gameVol ?? 100); $('oGameVol').textContent = `${s.gameVol ?? 100} %`;
+  $('sMicDelay').value = String(s.micDelay ?? 0); $('oMicDelay').textContent = delayLabel(s.micDelay ?? 0);
   $('sMax').value = String(s.maxGB ?? 0); $('sDir').textContent = s.dir; $('sVer').textContent = `Clipz ${s.version}`;
   document.querySelectorAll('#sSource button').forEach((b) => b.classList.toggle('on', b.dataset.val === s.source));
   document.querySelectorAll('[data-hk]').forEach((b) => { b.innerHTML = keyText(s[b.dataset.hk]); });
@@ -583,6 +584,9 @@ $('micTest').addEventListener('click', async () => {
 });
 $('sMicVol').addEventListener('input', (e) => { $('oMicVol').textContent = `${e.target.value} %`; });
 $('sMicVol').addEventListener('change', (e) => setP({ micVol: Number(e.target.value) }, '🎙 Volume du micro enregistré'));
+const delayLabel = (v) => Number(v) === 0 ? '0 ms' : `${Number(v) > 0 ? '+' : ''}${v} ms`;
+$('sMicDelay').addEventListener('input', (e) => { $('oMicDelay').textContent = delayLabel(e.target.value); });
+$('sMicDelay').addEventListener('change', (e) => setP({ micDelay: Number(e.target.value) }, '🎙 Synchro de la voix enregistrée (clips suivants)'));
 $('sGameVol').addEventListener('input', (e) => { $('oGameVol').textContent = `${e.target.value} %`; });
 $('sGameVol').addEventListener('change', (e) => setP({ gameVol: Number(e.target.value) }, '🎵 Volume du jeu et de la musique enregistré'));
 for (const [id, k] of [['sMic', 'mic'], ['sAudio', 'audio'], ['sSound', 'sound'], ['sOnlyGame', 'onlyGame'], ['sPriority', 'gamePriority'], ['sAuto', 'autostart']]) $(id).addEventListener('change', (e) => setP({ [k]: e.target.checked }, '✅ Réglage enregistré'));

@@ -464,7 +464,9 @@ fn render_buffer(buffer: &ReplayBuffer, base: &Path, from: Option<f64>, token: &
             if !on { continue; }
             let p = media::probe(file); if !p.audio { return Err("Piste audio illisible".into()); }
             let offset = buffer_offset(buffer, kind);
-            audio.push(AudioIn { file: file.to_string_lossy().into(), kind, delta: p.start - src.start + offset / 1000.0, volume, clean: if kind == "mic" { a.clean_model() } else { None } });
+            // Réglage « Synchro de la voix » : décalage manuel du micro (latence de Voicemeeter, casque sans fil…).
+            let manual = if kind == "mic" { a.i("micDelay") as f64 / 1000.0 } else { 0.0 };
+            audio.push(AudioIn { file: file.to_string_lossy().into(), kind, delta: p.start - src.start + offset / 1000.0 + manual, volume, clean: if kind == "mic" { a.clean_model() } else { None } });
         }
         let (t, e) = (tmp.to_string_lossy().to_string(), encoded.to_string_lossy().to_string());
         // Si la réduction de bruit échoue, le clip est quand même gardé avec le micro brut.

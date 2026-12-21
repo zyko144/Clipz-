@@ -223,19 +223,29 @@ pub fn start_audio(bin: &str, kind: &'static str, mic_name: Option<&str>, buffer
     {
         let stop = stop.clone();
         std::thread::spawn(move || {
-            let start = Instant::now(); let mut written: u64 = 0; let frame = ch as usize;
+            // La piste reste calée sur l'horloge : silence ajouté quand Windows n'envoie rien (> 100 ms),
+            // échantillons en trop retirés si elle prend de l'avance (> 40 ms). Avant, le silence était ajouté
+            // trop tôt (50 ms) puis le son en retard s'y ajoutait : la voix glissait de plus en plus derrière l'image.
+            let start = Instant::now(); let mut written: i64 = 0; let frame = ch as usize; let rate_i = rate as i64;
+            let (tol, gap_max) = (rate_i / 25, rate_i / 10);
             let mut bytes: Vec<u8> = Vec::with_capacity(64 * 1024);
+            let silence = |bytes: &mut Vec<u8>, n: i64| bytes.extend(std::iter::repeat(0u8).take(n.max(0) as usize * frame * 4));
             while !stop.load(Ordering::SeqCst) {
                 bytes.clear();
-                match rx.recv_timeout(Duration::from_millis(20)) {
-                    Ok(b) => { written += (b.len() / frame) as u64; for v in b { bytes.extend_from_slice(&v.to_le_bytes()); } }
-                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                let got = rx.recv_timeout(Duration::from_millis(20));
+                let expected = (start.elapsed().as_secs_f64() * rate as f64) as i64;
+                match got {
+                    Ok(b) => {
+                        let n = (b.len() / frame) as i64;
+                        let behind = expected - n - written;
+                        if behind > gap_max { let fill = behind - tol / 2; silence(&mut bytes, fill); written += fill; }
+                        let ahead = written + n - expected;
+                        let skip = if ahead > tol { (ahead - tol / 2).min(n) } else { 0 };
+                        for v in &b[skip as usize * frame..] { bytes.extend_from_slice(&v.to_le_bytes()); }
+                        written += n - skip;
+                    }
+                    Err(mpsc::RecvTimeoutError::Timeout) => { if expected - written > gap_max { let fill = expected - written - tol / 2; silence(&mut bytes, fill); written += fill; } }
                     Err(_) => break,
-                }
-                let expected = (start.elapsed().as_secs_f64() * rate as f64) as u64;
-                if expected > written + rate as u64 / 20 {
-                    let gap = (expected - written - rate as u64 / 50) as usize;
-                    bytes.extend(std::iter::repeat(0u8).take(gap * frame * 4)); written += gap as u64;
                 }
                 if !bytes.is_empty() && stdin.write_all(&bytes).is_err() { break; }
             }
