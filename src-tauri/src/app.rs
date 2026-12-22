@@ -3,7 +3,7 @@ use crate::capture::{self, Audio, Native};
 use crate::core::{self, s, AudioIn, CaptureOpts, CAPTURE_MODES};
 use crate::media;
 use crate::pad::{self, Pads};
-use crate::replay::ReplayBuffer;
+use crate::replay::{Profile, ReplayBuffer};
 use crate::win::{self, Rect};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -97,6 +97,12 @@ impl App {
         self.handle.path().video_dir().unwrap_or_else(|_| std::env::temp_dir()).join("History Clips")
     }
     pub fn emit(&self, ch: &str, v: Value) { let _ = self.handle.emit(ch, v); }
+    /// Réglage d'un jeu (dossier du jeu) s'il en a un à lui, sinon le réglage général.
+    pub fn game_get(&self, game: &str, k: &str) -> Value {
+        let st = self.st.lock().unwrap();
+        st.get("perGame").and_then(|g| g.get(game)).and_then(|g| g.get(k)).or_else(|| st.get(k)).cloned().unwrap_or(Value::Null)
+    }
+    pub fn game_i(&self, game: &str, k: &str) -> i64 { self.game_get(game, k).as_i64().unwrap_or(0) }
     pub fn changed(&self) { self.emit("clips:changed", Value::Null); }
     pub fn notify(&self, title: &str, body: &str) {
         use tauri_plugin_notification::NotificationExt;
@@ -156,12 +162,22 @@ fn on_foreground(f: win::Fg) {
         free_window_in_game();
         let (running, display) = { let r = a.rec.lock().unwrap(); (r.native.is_some() || a.starting.load(Ordering::SeqCst), r.display) };
         let moved = a.str("source") == "screen" && display.is_some() && display != Some(game_display());
-        if !running || moved { restart_replay(); }
+        if !running || moved { restart_replay(); } else { apply_profile(); }
     } else if was && a.b("onlyGame") {
         // Revenu sur le bureau : arrêt après 1 min (le replay rend sa mémoire et ne coûte plus rien).
         let serial = a.no_game_serial.fetch_add(1, Ordering::SeqCst) + 1;
         std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(60)); let a = app(); if a.no_game_serial.load(Ordering::SeqCst) == serial && !in_game() { set_replay(false, true); } });
     }
+}
+fn wanted_profile() -> Profile {
+    let (a, g) = (app(), core::safe_name(&game_name()));
+    (a.game_i(&g, "seconds").max(5), a.game_i(&g, "height"), a.game_get(&g, "quality").as_str().unwrap_or("ultra").to_string())
+}
+/// Le jeu au premier plan a d'autres réglages que la capture en cours : elle repart avec les siens (jamais pendant une session).
+pub fn apply_profile() {
+    let want = wanted_profile();
+    let differs = { let r = app().rec.lock().unwrap(); r.native.is_some() && r.session.is_none() && r.buffer.as_ref().map(|b| b.profile != want).unwrap_or(false) };
+    if differs && in_game() { restart_replay(); }
 }
 /// En partie, la fenêtre de Clipz laissée derrière le jeu est libérée au bout d'1 min (rouverte d'un clic sur l'icône).
 static FREE_SERIAL: AtomicU64 = AtomicU64::new(0);
@@ -250,8 +266,10 @@ fn start_capture(generation: u64) -> Result<(), String> {
     let out = outputs.iter().find(|o| o.rect == display).or_else(|| outputs.first()).cloned().ok_or("aucun écran trouvé")?;
     let enc = if a.str("codec") == "hevc" { hevc_encoder() } else { best_encoder() };
     if !current(generation) { return Ok(()); }
-    let (seconds, fps) = (a.i("seconds").max(5), a.i("fps").max(30));
-    let buffer = Arc::new(ReplayBuffer::new(std::env::temp_dir().join("history-clips-replay").join(uuid()), seconds, fps));
+    let fps = a.i("fps").max(30);
+    let profile = wanted_profile();
+    let (seconds, height, quality) = profile.clone();
+    let buffer = Arc::new(ReplayBuffer::new(std::env::temp_dir().join("history-clips-replay").join(uuid()), profile, fps));
     let bin = a.ffmpeg();
     let saved_mode = a.str("captureMode");
     let modes: Vec<&str> = if enc == "libx264" { vec!["cpu"] } else {
@@ -260,8 +278,8 @@ fn start_capture(generation: u64) -> Result<(), String> {
     };
     let mut last_err = String::new(); let mut native = None; let mut used = "";
     for mode in modes {
-        let args = if mode == "cpu" { cpu_capture_args(&out, display, fps) } else {
-            core::native_capture_args(&CaptureOpts { height: a.i("height"), fps, enc: enc.clone(), width: out.rect.width as i64, source_height: out.rect.height as i64, adapter: out.adapter, output: out.output, quality: a.str("quality"), mode: mode.into() })?
+        let args = if mode == "cpu" { cpu_capture_args(&out, height, fps) } else {
+            core::native_capture_args(&CaptureOpts { height, fps, enc: enc.clone(), width: out.rect.width as i64, source_height: out.rect.height as i64, adapter: out.adapter, output: out.output, quality: quality.clone(), mode: mode.into() })?
         };
         let target = fps;
         let mode_s = mode.to_string(); let enc_s = if mode == "cpu" { "libx264".to_string() } else { enc.clone() };
@@ -327,6 +345,7 @@ fn start_capture(generation: u64) -> Result<(), String> {
     set_pad_clip();
     a.changed();
     tray_tip(&format!("Clipz · replay actif ({} pour garder les {} dernières secondes)", a.str("hotClip"), seconds));
+    apply_profile(); // jeu changé pendant le démarrage
     Ok(())
 }
 fn audio_error(generation: u64, e: String) {
@@ -336,9 +355,8 @@ fn audio_error(generation: u64, e: String) {
     restart_replay();
 }
 /// Secours sans encodeur matériel : capture sur la carte graphique, encodage processeur rapide.
-fn cpu_capture_args(out: &win::Output, _d: Rect, fps: i64) -> Vec<String> {
-    let a = app();
-    let h = match a.i("height") { 720 => 720, 1440 => 1440, 0 => out.rect.height as i64, _ => 1080 }.min(out.rect.height as i64);
+fn cpu_capture_args(out: &win::Output, height: i64, fps: i64) -> Vec<String> {
+    let h = match height { 720 => 720, 1440 => 1440, 0 => out.rect.height as i64, _ => 1080 }.min(out.rect.height as i64);
     let w = ((out.rect.width as i64 * h / out.rect.height.max(1) as i64) / 2) * 2;
     let mut v = s(["-hide_banner", "-loglevel", "warning", "-stats_period", "1", "-progress", "pipe:2", "-nostats", "-init_hw_device"]);
     v.push(format!("d3d11va=desktop:{}", out.adapter));
@@ -426,10 +444,10 @@ fn save_clip_work(game: Option<String>, session: bool, tag: &str) -> Result<(), 
         parts.push(main.0.clone());
         let (mut file, dur) = main;
         // Replay redémarré il y a peu : on recolle la fin de l'ancien pour garder la durée demandée.
-        let seconds = a.i("seconds") as f64;
+        let seconds = buffer.profile.0 as f64;
         let prev = a.rec.lock().unwrap().prev.clone();
         if !session && dur < seconds - 2.0 {
-            if let Some((pb, at)) = prev.filter(|(p, at)| at.elapsed() < Duration::from_secs(20) && p.video_count() >= 2) {
+            if let Some((pb, at)) = prev.filter(|(p, at)| at.elapsed() < Duration::from_secs(20) && p.video_count() >= 2 && p.profile.1 == buffer.profile.1 && p.profile.2 == buffer.profile.2) {
                 let _ = at;
                 let need = seconds - dur;
                 if let Some(last) = pb.last_video_time() {
@@ -453,7 +471,7 @@ fn save_clip_work(game: Option<String>, session: bool, tag: &str) -> Result<(), 
         let suffix = if session { " (session)".to_string() } else if !tag.is_empty() { format!(" ({tag})") } else { String::new() };
         let out = dir.join(core::clip_name(&label, "mp4").replace(".mp4", &format!("{suffix}-{}.mp4", short())));
         std::fs::rename(&file, &out).map_err(|e| e.to_string())?;
-        if let Some(n) = auto_name(sess.as_ref().map(|s| s.at), a.i("seconds") as f64) {
+        if let Some(n) = auto_name(sess.as_ref().map(|s| s.at), seconds) {
             let mut st = a.st.lock().unwrap();
             if let Some(Value::Object(m)) = st.get_mut("names") { m.insert(out.to_string_lossy().to_string(), json!(n)); }
         }

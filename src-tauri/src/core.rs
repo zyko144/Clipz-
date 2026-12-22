@@ -51,7 +51,7 @@ pub fn enc_args(enc: &str) -> Vec<String> {
 pub fn s<I: IntoIterator<Item = T>, T: Into<String>>(v: I) -> Vec<String> { v.into_iter().map(Into::into).collect() }
 
 #[derive(Default, Clone)]
-pub struct Mp4Opts { pub start: Option<f64>, pub end: Option<f64>, pub reencode: bool, pub fixup: bool, pub enc: String, pub game_volume: f64 }
+pub struct Mp4Opts { pub start: Option<f64>, pub end: Option<f64>, pub reencode: bool, pub fixup: bool, pub enc: String, pub game_volume: f64, pub all_audio: bool }
 
 /// Remise en MP4 (durée et avance rapide corrects), avec ou sans découpe.
 pub fn ffmpeg_args(src: &str, out: &str, o: &Mp4Opts) -> Vec<String> {
@@ -59,7 +59,7 @@ pub fn ffmpeg_args(src: &str, out: &str, o: &Mp4Opts) -> Vec<String> {
     if let Some(st) = o.start { a.extend(s(["-ss".to_string(), st.max(0.0).to_string()])); }
     a.extend(s(["-i", src]));
     if let Some(e) = o.end { a.extend(s(["-t".to_string(), (e - o.start.unwrap_or(0.0)).max(0.5).to_string()])); }
-    a.extend(s(["-map", "0:v:0", "-map", "0:a:0?"]));
+    a.extend(s(["-map", "0:v:0", "-map", if o.all_audio { "0:a?" } else { "0:a:0?" }]));
     if o.reencode { a.extend(enc_args(if o.enc.is_empty() { "libx264" } else { &o.enc })); a.extend(s(["-vf", "setpts=PTS-STARTPTS", "-fps_mode", "vfr"])); }
     else { a.extend(s(["-c:v", "copy"])); }
     let gv = o.game_volume.clamp(0.0, 2.0);
@@ -95,6 +95,8 @@ pub fn native_mix_args(video: &str, audio: &[AudioIn], out: &str, duration: f64,
         graph.push(format!("{ins}amix=inputs={}:duration=longest:normalize=0,alimiter=limit=0.95:level=false:latency=true[mix]", audio.len()));
         args.extend(s(["-filter_complex".to_string(), graph.join(";")]));
         args.extend(s(["-map", "0:v:0", "-map", "[mix]", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-disposition:a:0", "default", "-metadata:s:a:0", "title=Jeu + micro"]));
+        let vol = |k: &str| audio.iter().find(|a| a.kind == k).map(|a| a.volume).unwrap_or(1.0);
+        args.extend(s(["-metadata".to_string(), mix_tag(vol("game"), vol("mic"))]));
         let mut track = 1;
         for (kind, title) in [("mic", "Micro seul"), ("game", "Jeu + musique seuls")] {
             if audio.iter().any(|a| a.kind == kind) {
@@ -109,6 +111,22 @@ pub fn native_mix_args(video: &str, audio: &[AudioIn], out: &str, duration: f64,
     if hevc { args.extend(s(["-tag:v", "hvc1"])); }
     args.extend(s(["-t".to_string(), format!("{duration:.3}"), "-movflags".into(), "+faststart".into(), out.into()]));
     args
+}
+
+/// Volumes du mélange, notés dans le fichier : le lecteur repart des bons réglages.
+fn mix_tag(game: f64, mic: f64) -> String { format!("comment=clipz-son {:.0} {:.0}", game * 100.0, mic * 100.0) }
+/// Refait le son d'un clip (pistes : mélange, micro, jeu) sans toucher à l'image ni aux pistes d'origine.
+pub fn remix_args(src: &str, out: &str, game: f64, mic: f64, clean: Option<&str>) -> Vec<String> {
+    s(["-y".to_string(), "-i".into(), src.into(), "-filter_complex".into(),
+       format!("[0:a:2]aresample=48000,volume={game}[g];[0:a:1]aresample=48000,{}volume={mic}[m];[g][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95:level=false:latency=true[mix]", mic_clean(clean)),
+       "-map".into(), "0:v:0".into(), "-map".into(), "[mix]".into(), "-map".into(), "0:a:1".into(), "-map".into(), "0:a:2".into(),
+       "-c".into(), "copy".into(), "-c:a:0".into(), "aac".into(), "-b:a:0".into(), "320k".into(), "-ar:a:0".into(), "48000".into(), "-disposition:a:0".into(), "default".into(),
+       "-metadata:s:a:0".into(), "title=Jeu + micro".into(), "-metadata".into(), mix_tag(game, mic), "-movflags".into(), "+faststart".into(), out.into()])
+}
+/// Les deux pistes seules (micro nettoyé comme dans le clip), pour écouter le mélange en direct.
+pub fn stems_args(src: &str, game: &str, mic: &str, clean: Option<&str>) -> Vec<String> {
+    s(["-y".to_string(), "-i".into(), src.into(), "-map".into(), "0:a:2".into(), "-c".into(), "copy".into(), "-movflags".into(), "+faststart".into(), game.into(),
+       "-map".into(), "0:a:1".into(), "-af".into(), format!("{}aresample=48000", mic_clean(clean)), "-c:a".into(), "aac".into(), "-b:a".into(), "192k".into(), "-movflags".into(), "+faststart".into(), mic.into()])
 }
 
 /// GIF net (palette calculée sur le passage) : 15 i/s, 480 px de large, 15 s max.
@@ -309,6 +327,28 @@ mod tests {
     #[test] fn peaks() {
         let mut l = vec![-40.0; 200]; for x in &mut l[100..106] { *x = -5.0; }
         let p = find_peaks(&l, 0.1); assert_eq!(p.len(), 1); assert!((p[0] - 10.2).abs() < 0.6);
+    }
+    /// Vrai aller-retour ffmpeg (sauté si ffmpeg n'est pas là) : mélange → nouveau mélange → découpe, 3 pistes gardées.
+    #[test] fn sound() {
+        let d = std::env::temp_dir().join(format!("clipz-test-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap();
+        let f = |n: &str| d.join(n).to_string_lossy().to_string();
+        let run = |a: &[String]| std::process::Command::new("ffmpeg").args(a).output();
+        if run(&s(["-y", "-f", "lavfi", "-i", "testsrc=d=4:s=320x240:r=30", "-pix_fmt", "yuv420p", &f("v.mkv")])).map(|o| !o.status.success()).unwrap_or(true) { return; }
+        for (n, hz) in [("g.mka", 300), ("m.mka", 2000)] { run(&s(["-y".to_string(), "-f".into(), "lavfi".into(), "-i".into(), format!("sine=frequency={hz}:duration=4"), f(n)])).unwrap(); }
+        let ok = |a: Vec<String>| { let o = run(&a).unwrap(); assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr)); };
+        let info = |n: &str| String::from_utf8_lossy(&run(&s(["-i", &f(n)])).unwrap().stderr).to_string();
+        let au = |file: &str, kind| AudioIn { file: f(file), kind, delta: 0.0, volume: 1.0, clean: None };
+        ok(native_mix_args(&f("v.mkv"), &[au("g.mka", "game"), au("m.mka", "mic")], &f("clip.mp4"), 4.0, false));
+        assert!(info("clip.mp4").contains("clipz-son 100 100"));
+        ok(remix_args(&f("clip.mp4"), &f("re.mp4"), 0.5, 0.0, None));
+        let i = info("re.mp4"); assert!(i.contains("clipz-son 50 0"), "{i}"); assert_eq!(i.matches("Audio:").count(), 3);
+        // Micro à 0 : le 2000 Hz disparaît du mélange mais reste dans sa piste.
+        let peak = |track: &str| { let o = String::from_utf8_lossy(&run(&s(["-i", &f("re.mp4"), "-map", track, "-af", "highpass=f=1500,highpass=f=1500,volumedetect", "-f", "null", "-"])).unwrap().stderr).to_string(); Regex::new(r"max_volume: ([-\d.]+)").unwrap().captures(&o).unwrap()[1].parse::<f64>().unwrap() };
+        assert!(peak("0:a:0") < peak("0:a:1") - 15.0, "{} {}", peak("0:a:0"), peak("0:a:1"));
+        ok(stems_args(&f("re.mp4"), &f("g.m4a"), &f("m.m4a"), None));
+        ok(ffmpeg_args(&f("re.mp4"), &f("cut.mp4"), &Mp4Opts { start: Some(1.0), end: Some(3.0), reencode: true, game_volume: 1.0, all_audio: true, ..Default::default() }));
+        let i = info("cut.mp4"); assert_eq!(i.matches("Audio:").count(), 3); assert!(i.contains("clipz-son 50 0")); assert!(i.contains("Duration: 00:00:02"), "{i}");
+        let _ = std::fs::remove_dir_all(&d);
     }
     #[test] fn capture() {
         let a = native_capture_args(&CaptureOpts { height: 1080, fps: 60, enc: "h264_nvenc".into(), width: 2560, source_height: 1440, adapter: 0, output: 1, quality: "ultra".into(), mode: "gpu".into() }).unwrap();

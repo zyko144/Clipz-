@@ -7,7 +7,7 @@
   const on = (ch) => (fn) => { void listen(ch, (e) => fn(e.payload)); };
   window.hc = {
     list: inv('list'), open: inv('open'), root: inv('root'), copy: inv('copy'), fav: inv('fav'), rename: inv('rename'),
-    remove: inv('remove'), trim: inv('trim'), exportMp4: inv('export_mp4'), discord: inv('discord'), saveNow: inv('save_now'), montage: inv('montage'), goals: inv('goals'), duo: inv('duo'),
+    remove: inv('remove'), trim: inv('trim'), soundInfo: inv('sound_info'), soundStems: inv('sound_stems'), soundSave: inv('sound_save'), exportMp4: inv('export_mp4'), discord: inv('discord'), saveNow: inv('save_now'), montage: inv('montage'), goals: inv('goals'), duo: inv('duo'),
     toFriend: inv('to_friend'), stats: inv('stats'), repair: inv('repair'), vertical: inv('vertical'), gif: inv('gif'), compress: inv('compress'), session: inv('session'), rlEnable: inv('rl_enable'),
     mobile: inv('mobile'), link: inv('link'), discordInvite: inv('noop'), launcher: inv('noop'), art: inv('art'), mics: inv('mics'), micTest: inv('mic_test'),
     supportList: inv('noop'), supportSend: inv('noop'),

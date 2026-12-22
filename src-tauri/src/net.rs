@@ -102,7 +102,7 @@ pub fn discord(t: &str, to: &str, guild: &str) -> Value {
     if size > 60 * 1024 * 1024 { return json!({ "ok": false, "error": "Clip trop gros (60 Mo maximum) : coupe-le d'abord." }); }
     let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let game: String = f.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().chars().take(80).collect()).unwrap_or_default();
-    let mut q = format!("type={ext}&jeu={}&duree={}&source=clips", enc(&game), app().i("seconds"));
+    let mut q = format!("type={ext}&jeu={}&duree={}&source=clips", enc(&game), app().game_i(&game, "seconds"));
     if !to.is_empty() { q += &format!("&a={}", enc(to)); }
     if regex::Regex::new(r"^\d{15,25}$").unwrap().is_match(guild) { q += &format!("&serveur={guild}"); }
     let Ok(bytes) = std::fs::read(&f) else { return json!({ "ok": false }) };

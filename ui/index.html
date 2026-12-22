@@ -48,7 +48,7 @@
           <h3>🎬 Enregistrement</h3>
           <label class="toggle"><input type="checkbox" id="sReplay"><span></span>Replay actif (garde les dernières secondes quand tu appuies sur ta touche)</label>
           <div class="row"><span>Ce qui est filmé</span><div class="seg" id="sSource"><button data-val="screen">🖥 Écran entier</button><button data-val="game">🎮 Le jeu seulement</button></div></div>
-          <div class="row"><span>Durée d’un clip</span><select id="sSeconds"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option></select></div>
+          <div class="row"><span>Durée d’un clip <small class="fine">chaque jeu peut avoir la sienne : Jeux › ton jeu › Réglages du jeu</small></span><select id="sSeconds"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option></select></div>
           <div class="row"><span>Qualité</span><select id="sHeight"><option value="0">Native (taille de l’écran, la plus nette)</option><option value="720">720p (léger)</option><option value="1080">1080p</option><option value="1440">1440p (lourd)</option></select></div>
           <div class="row"><span>Compression vidéo</span><select id="sQuality"><option value="ultra">Ultra · qualité constante type Medal (recommandé)</option><option value="high">Détails élevés (plus d’espace)</option><option value="standard">Standard (fichiers plus légers)</option></select></div>
           <div class="row"><span>Format vidéo</span><select id="sCodec"><option value="h264">H.264 (lisible partout)</option><option value="hevc">H.265 / HEVC (plus net, même taille)</option></select></div>
@@ -163,6 +163,11 @@
       <div class="sel" id="tlSel"><i class="h" data-h="a"></i><i class="h" data-h="b"></i></div>
       <div class="ph" id="tlPh"></div>
     </div>
+  </div>
+  <div class="vson" id="vSon" hidden>
+    <label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Voix<input type="range" id="sonMic" min="0" max="200" step="5"><output id="oSonMic"></output></label>
+    <label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>Jeu<input type="range" id="sonGame" min="0" max="200" step="5"><output id="oSonGame"></output></label>
+    <button type="button" class="btn play" id="sonSave" hidden>Enregistrer le son</button>
   </div>
   <div class="vbar">
     <div class="vgroup"><small>Partager</small>

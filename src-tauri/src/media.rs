@@ -30,7 +30,7 @@ pub fn output(args: &[String], background: bool) -> Result<String, String> {
 }
 
 #[derive(Default, Debug)]
-pub struct Probe { pub dur: f64, pub start: f64, pub audio: bool, pub h264: bool, pub hevc: bool, pub tracks: usize }
+pub struct Probe { pub dur: f64, pub start: f64, pub audio: bool, pub h264: bool, pub hevc: bool, pub tracks: usize, pub mix: Option<(i64, i64)> }
 /// Durée, début et pistes d'un fichier (lus dans ce qu'affiche ffmpeg).
 pub fn probe(f: &Path) -> Probe {
     let p = f.to_string_lossy().to_string();
@@ -38,7 +38,9 @@ pub fn probe(f: &Path) -> Probe {
     let d = regex::Regex::new(r"Duration: (\d+):(\d+):([\d.]+)").unwrap().captures(&out);
     let st = regex::Regex::new(r"start: ([\d.-]+)").unwrap().captures(&out);
     let audio_re = regex::Regex::new(r"Stream #.*Audio:").unwrap();
+    let mix = regex::Regex::new(r"clipz-son (\d+) (\d+)").unwrap().captures(&out).and_then(|c| Some((c[1].parse().ok()?, c[2].parse().ok()?)));
     Probe {
+        mix,
         dur: d.map(|c| c[1].parse::<f64>().unwrap_or(0.0) * 3600.0 + c[2].parse::<f64>().unwrap_or(0.0) * 60.0 + c[3].parse::<f64>().unwrap_or(0.0)).unwrap_or(0.0),
         start: st.and_then(|c| c[1].parse().ok()).unwrap_or(0.0),
         audio: audio_re.is_match(&out), tracks: audio_re.find_iter(&out).count(),

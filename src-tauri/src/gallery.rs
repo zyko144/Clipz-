@@ -50,8 +50,8 @@ pub fn clip_list() -> Vec<Value> {
     let mut out: Vec<Value> = a.pending.lock().unwrap().values().cloned().collect();
     let favs = str_list("favs"); let names = a.get("names"); let actions = a.get("actions");
     let markers: Vec<f64> = a.get("markers").as_array().map(|v| v.iter().filter_map(|x| x.as_f64()).collect()).unwrap_or_default();
-    let secs = a.i("seconds").max(5) as f64;
     for f in list_files() {
+        let secs = a.game_i(&f.dir, "seconds").max(5) as f64;
         let key = f.path.to_string_lossy().to_string();
         let t = token_of(&f.path); let image = core::is_png(&f.name);
         // Marqueurs (touche en jeu, buts Rocket League) tombés dans ce clip : secondes avant la fin.
@@ -60,7 +60,7 @@ pub fn clip_list() -> Vec<Value> {
         let ext = Path::new(&f.name).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
         let display = names.get(&key).and_then(|v| v.as_str()).map(String::from).unwrap_or_else(|| pretty_name(&f.name));
         out.push(json!({ "marks": marks, "token": t, "game": f.dir, "name": display, "file": f.name, "at": f.mtime, "size": f.size, "image": image, "fav": favs.contains(&key),
-            "url": format!("{}f/{t}.{ext}", base_url()), "thumb": if image { Value::Null } else { json!(format!("{}t/{t}.jpg?v={}", base_url(), f.mtime.round())) } }));
+            "url": format!("{}f/{t}.{ext}", base_url()), "thumb": format!("{}t/{t}.jpg?v={}", base_url(), f.mtime.round()) }));
     }
     out.sort_by(|x, y| y["at"].as_f64().partial_cmp(&x["at"].as_f64()).unwrap());
     out
@@ -75,7 +75,8 @@ pub fn thumb_of(f: &Path) -> Option<PathBuf> {
     if fresh(&jpg) { return Some(jpg); }
     let _ = std::fs::create_dir_all(jpg.parent()?);
     let (src, out) = (f.to_string_lossy().to_string(), jpg.to_string_lossy().to_string());
-    if media::run(&s(["-y", "-ss", "1", "-i", &src, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "5", &out]), true).is_err() {
+    // Une capture n'a qu'une image : pas d'avance d'une seconde.
+    if core::is_png(&src) || media::run(&s(["-y", "-ss", "1", "-i", &src, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "5", &out]), true).is_err() {
         media::run(&s(["-y", "-i", &src, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "5", &out]), true).ok()?;
     }
     jpg.is_file().then_some(jpg)
@@ -113,6 +114,7 @@ pub fn protocol(path: &str, range: Option<&str>, head: bool) -> (u16, Vec<(Strin
     let p = path.trim_start_matches('/');
     let (kind, rest) = p.split_once('/').unwrap_or(("", ""));
     let tok = rest.split(['.', '?']).next().unwrap_or("");
+    if kind == "a" { return match tok { "game" | "mic" => serve(&stem_file(tok), range, head), _ => (404, vec![], vec![]) }; }
     let Some(f) = file_of(tok) else { return (404, vec![], vec![]) };
     if kind == "t" { return match thumb_of(&f) { Some(j) => serve(&j, None, head), None => (404, vec![], vec![]) }; }
     serve(&f, range, head)
@@ -167,7 +169,7 @@ pub fn trim(t: &str, start: f64, end: f64, mode: &str) -> Value {
     let out = tmp_in(f.parent().unwrap(), "mp4");
     let dest = f.with_file_name(format!("{} (coupé {}).mp4", stem(&f), short()));
     let r = (|| -> Result<Value, String> {
-        clean(&f, &out, Mp4Opts { start: Some(start), end: Some(end), ..Default::default() })?;
+        clean(&f, &out, Mp4Opts { start: Some(start), end: Some(end), all_audio: true, ..Default::default() })?;
         if media::probe(&out).dur <= 0.0 { return Err("La vidéo produite est vide.".into()); }
         std::fs::rename(&out, &dest).map_err(|e| e.to_string())?;
         if mode == "replace" {
@@ -178,6 +180,39 @@ pub fn trim(t: &str, start: f64, end: f64, mode: &str) -> Value {
     })();
     let _ = std::fs::remove_file(&out);
     r.unwrap_or_else(|e| err(format!("Découpe impossible ({e}).")))
+}
+// ---------- Voix et jeu après coup ----------
+fn stem_file(kind: &str) -> PathBuf { std::env::temp_dir().join(format!("clipz-son-{kind}.m4a")) }
+/// Le clip a-t-il la voix et le jeu à part ? Avec les volumes de son mélange actuel.
+pub fn sound_info(t: &str) -> Value {
+    let a = app();
+    let Some(p) = file_of(t).map(|f| media::probe(&f)).filter(|p| p.tracks >= 3) else { return json!({ "ok": false }) };
+    let (g, m) = p.mix.unwrap_or((a.i("gameVol"), a.i("micVol")));
+    json!({ "ok": true, "game": g, "mic": m })
+}
+pub fn sound_stems(t: &str) -> Value {
+    let Some(f) = file_of(t) else { return err("Clip introuvable.") };
+    let (g, m) = (p(&stem_file("game")), p(&stem_file("mic")));
+    let run = |c: Option<String>| media::run(&core::stems_args(&p(&f), &g, &m, c.as_deref()), false);
+    match run(app().clean_model()).or_else(|_| run(None)) { Ok(()) => json!({ "ok": true, "game": format!("{}a/game.m4a", base_url()), "mic": format!("{}a/mic.m4a", base_url()) }), Err(e) => err(format!("Aperçu du son impossible ({e}).")) }
+}
+/// Nouveau mélange écrit dans le même clip : image et pistes d'origine intactes, donc modifiable autant de fois qu'on veut.
+pub fn sound_save(t: &str, game: f64, mic: f64) -> Value {
+    let Some(f) = file_of(t) else { return err("Clip introuvable.") };
+    let (game, mic) = ((game / 100.0).clamp(0.0, 2.0), (mic / 100.0).clamp(0.0, 2.0));
+    let out = tmp_in(f.parent().unwrap(), "mp4");
+    let r = (|| -> Result<(), String> {
+        let (before, at) = (media::probe(&f), std::fs::metadata(&f).and_then(|m| m.modified()).map_err(|e| e.to_string())?);
+        let run = |c: Option<String>| media::run(&core::remix_args(&p(&f), &p(&out), game, mic, c.as_deref()), true);
+        run(app().clean_model()).or_else(|_| run(None))?;
+        let after = media::probe(&out);
+        if after.tracks != before.tracks || (after.dur - before.dur).abs() > 1.0 { return Err("fichier produit incomplet".into()); }
+        // Même date : le clip garde sa place, ses marqueurs et sa miniature.
+        std::fs::File::options().write(true).open(&out).and_then(|h| h.set_modified(at)).map_err(|e| e.to_string())?;
+        std::fs::rename(&out, &f).map_err(|e| e.to_string())
+    })();
+    let _ = std::fs::remove_file(&out);
+    match r { Ok(()) => { app().changed(); json!({ "ok": true }) } Err(e) => err(format!("Son non modifié ({e}). Le clip est intact.")) }
 }
 fn move_meta(from: &Path, to: Option<&Path>) {
     let a = app(); let (fk, tk) = (p(from), to.map(p));

@@ -1,4 +1,4 @@
-Clipz 1.0.7 : même style que Pulse.
-- Plus de jaune : bleu Pulse partout, nouveau logo.
-- Menu de gauche comme Pulse : pastille blanche avec halo bleu, nom de la page au survol.
-- Recherche au centre, boutons en pilule avec icônes fines à la place des émojis.
+Clipz 1.0.8 : règle la voix et le jeu après coup.
+- Dans le lecteur : deux curseurs, Voix et Jeu, écoutés en direct puis enregistrés dans le clip. Modifiable autant de fois que tu veux.
+- Réglages par jeu (durée, qualité, compression), appliqués tout seuls quand tu lances le jeu.
+- Moins de mémoire fenêtre ouverte : seules les images visibles à l'écran sont chargées.

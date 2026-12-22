@@ -128,6 +128,9 @@ fn register_hotkeys() -> Vec<String> {
 #[tauri::command(async)] fn rename(a: A, b: A) -> bool { gallery::rename(&st(&a), &st(&b)) }
 #[tauri::command(async)] fn remove(a: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::delete(&t)) }
 #[tauri::command(async)] fn trim(a: A, b: A, c: A, d: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::trim(&t, num(&b).unwrap_or(-1.0), num(&c).unwrap_or(-1.0), &st(&d))) }
+#[tauri::command(async)] fn sound_info(a: A) -> Value { gallery::sound_info(&st(&a)) }
+#[tauri::command(async)] fn sound_stems(a: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::sound_stems(&t)) }
+#[tauri::command(async)] fn sound_save(a: A, b: A, c: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::sound_save(&t, num(&b).unwrap_or(100.0), num(&c).unwrap_or(100.0))) }
 #[tauri::command(async)] fn repair(a: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::repair(&t)) }
 #[tauri::command(async)] fn gif(a: A, b: A, c: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::gif(&t, num(&b).unwrap_or(0.0), num(&c))) }
 #[tauri::command(async)] fn compress(a: A) -> Value { let t = st(&a); gallery::with_locks(&[t.clone()], || gallery::compress(&t)) }
@@ -219,6 +222,14 @@ fn open_url(u: &str) { #[cfg(windows)] { let mut c = std::process::Command::new(
     for (k, ok) in [("quality", &["standard", "high", "ultra"][..]), ("codec", &["h264", "hevc"][..]), ("source", &["screen", "game"][..])] {
         if let Some(v) = p[k].as_str().filter(|v| ok.contains(v)) { ap.set(k, json!(v)); restart = true; }
     }
+    // Réglages d'un jeu : { game, seconds, height, quality } ; une valeur absente suit le réglage général.
+    if let Some(g) = p["perGame"]["game"].as_str().map(core::safe_name).filter(|g| !g.is_empty()) {
+        let (w, mut own) = (&p["perGame"], serde_json::Map::new());
+        for (k, ok) in [("seconds", &[15, 30, 60, 120][..]), ("height", &[0, 720, 1080, 1440][..])] { if let Some(x) = w[k].as_i64().filter(|x| ok.contains(x)) { own.insert(k.into(), json!(x)); } }
+        if let Some(q) = w["quality"].as_str().filter(|q| ["standard", "high", "ultra"].contains(q)) { own.insert("quality".into(), json!(q)); }
+        { let mut s = ap.st.lock().unwrap(); if let Some(m) = s.entry("perGame").or_insert(json!({})).as_object_mut() { if own.is_empty() { m.remove(&g); } else { m.insert(g, Value::Object(own)); } } }
+        std::thread::spawn(app::apply_profile);
+    }
     if let Some(x) = n("maxGB").filter(|x| [0, 10, 20, 50, 100].contains(x)) { ap.set("maxGB", json!(x)); std::thread::spawn(app::prune); }
     if let Some(t) = p["theme"].as_str().filter(|t| ["jaune", "bleu", "rouge", "violet", "vert", "rose"].contains(t)) { ap.set("theme", json!(t)); }
     for k in ["audio", "mic", "onlyGame", "gamePriority", "sound"] { if has(k) { ap.set(k, json!(p[k].as_bool().unwrap_or(false))); if k != "sound" { restart = true; } } }
@@ -265,7 +276,7 @@ pub fn run() {
                 responder.respond(b.body(body).unwrap_or_default());
             });
         })
-        .invoke_handler(tauri::generate_handler![win_ctl, list, open, root, copy, fav, rename, remove, trim, repair, gif, compress, vertical, montage, goals, duo, export_mp4, save_now, session,
+        .invoke_handler(tauri::generate_handler![win_ctl, list, open, root, copy, fav, rename, remove, trim, sound_info, sound_stems, sound_save, repair, gif, compress, vertical, montage, goals, duo, export_mp4, save_now, session,
             discord, link, to_friend, stats, rl_enable, mobile, art, mics, mic_test, account, connexion, inscription, twofa, forgot, logout, skip, friends, servers, pair_start, pair_poll,
             review, site, upd_get, upd_check, upd_later, upd_now, pick_folder, settings, set_settings, noop])
         .setup(|tapp| {

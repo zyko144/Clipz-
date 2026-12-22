@@ -104,14 +104,17 @@ struct Inner { tracks: HashMap<&'static str, Track>, pins: HashMap<PathBuf, u32>
 
 pub struct Snapshot { pub mic: bool, pub game: bool, pub duration: f64, pub mic_coverage: Option<f64> }
 
+/// Réglages de capture en cours : durée, définition, compression (propres au jeu ou généraux).
+pub type Profile = (i64, i64, String);
+
 /// Tampon du replay : un dossier par session, des segments par piste (video, game, mic).
-pub struct ReplayBuffer { pub dir: PathBuf, seconds: f64, fps: f64, inner: Mutex<Inner>, pub native: bool }
+pub struct ReplayBuffer { pub dir: PathBuf, pub profile: Profile, seconds: f64, fps: f64, inner: Mutex<Inner>, pub native: bool }
 impl ReplayBuffer {
-    pub fn new(dir: PathBuf, seconds: i64, fps: i64) -> Self {
+    pub fn new(dir: PathBuf, profile: Profile, fps: i64) -> Self {
         let _ = fs::create_dir_all(&dir);
         let mut tracks = HashMap::new();
         for k in ["video", "game", "mic"] { tracks.insert(k, Track { parser: Some(Clusters::new()), ..Default::default() }); }
-        Self { dir, seconds: seconds as f64, fps: fps.max(1) as f64, inner: Mutex::new(Inner { tracks, pins: HashMap::new(), retired: HashSet::new(), session: None, closed: false }), native: true }
+        Self { dir, seconds: profile.0 as f64, profile, fps: fps.max(1) as f64, inner: Mutex::new(Inner { tracks, pins: HashMap::new(), retired: HashSet::new(), session: None, closed: false }), native: true }
     }
     pub fn set_offset(&self, kind: &str, ms: f64) { if let Some(t) = self.inner.lock().unwrap().tracks.get_mut(kind) { t.offset = ms; } }
     pub fn offset(&self, kind: &str) -> f64 { self.inner.lock().unwrap().tracks.get(kind).map(|t| t.offset).unwrap_or(0.0) }

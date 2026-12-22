@@ -34,20 +34,31 @@ const gameBackground = g => /^bureau$/i.test(g) ? 'brands/windows-background.svg
 // Jaquette verticale façon bibliothèque Steam ; sinon une image du jeu recadrée avec son nom dessus.
 const gameCover = g => {
   const c = art[g]?.cover;
-  if (c) return `<img class="cover" src="${esc(c)}" loading="lazy" decoding="async" alt="">`;
+  if (c) return lazyImg(c, 'cover');
   const src = /roblox/i.test(g) ? 'brands/roblox-cover.jpg' : gameBackground(g);
-  return `${src ? `<img class="cover" src="${esc(src)}" loading="lazy" decoding="async" alt="">` : ''}<span class="cover-name">${brandIcon(g) ? `<img src="${brandIcon(g)}" alt="">` : ''}${esc(g)}</span>`;
+  return `${src ? lazyImg(src, 'cover') : ''}<span class="cover-name">${brandIcon(g) ? `<img src="${brandIcon(g)}" alt="">` : ''}${esc(g)}</span>`;
 };
 const gamePicture = g => { const src = gameBackground(g); return src ? `<img class="game-backdrop" src="${esc(src)}" loading="lazy" decoding="async" alt=""><img class="game-picture" src="${esc(src)}" loading="lazy" decoding="async" alt="">` : gamePlaceholder(g); };
 const gbg = g => `background:${gameBackground(g) ? `linear-gradient(#0006,#0006),url('${esc(gameBackground(g))}') center / cover, ` : ''}linear-gradient(135deg,hsl(${hue(g)} 70% 45%),#0b0e14)`;
 function card(c) {
   if (c.pending) return `<button class="card glass pending" disabled aria-busy="true"><div class="thumb"></div><div class="info"><b>Clip pris · ${esc(c.stage)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · disponible à la fin de la sauvegarde</span></small></div></button>`;
   const poster = !c.url && art[c.game]?.img ? ` style="background-image:url('${esc(art[c.game].img)}')"` : '';
-  return `<button class="card glass" data-t="${esc(c.token)}"><div class="thumb"${poster}>${c.image ? `<img src="${esc(c.url)}" alt="" loading="lazy" decoding="async">` : c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">` : ''}</div>
+  return `<button class="card glass" data-t="${esc(c.token)}"><div class="thumb"${poster}>${c.thumb ? lazyImg(c.thumb) : ''}</div>
     <div class="info"><b>${c.fav ? '<svg class="star ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : ''}${esc(c.name)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · ${when(c.at)} · ${size(c.size)}${c.image ? ' · 📸' : ''}${(() => { const k = /\((but|passe décisive|arrêt décisif|session)\)/i.exec(c.name)?.[1]; return k ? '' : c.marks?.length ? ` · 🔥 ${c.marks.length}` : ''; })()}</span></small></div></button>`;
 }
 const emptyMsg = (t = 'Aucun clip ici pour l’instant') => `<div class="empty"><b>${t}</b>En jeu, appuie sur ${keyText(settings.hotClip ?? 'F8')} pour garder les ${settings.seconds ?? 30} dernières secondes.</div>`;
 const games = () => [...new Set(clips.map((c) => c.game))].sort((a, b) => clips.filter((c) => c.game === b).length - clips.filter((c) => c.game === a).length);
+
+// ---------- Images : chargées à l'approche de l'écran, libérées dès qu'elles en sortent ----------
+const near = new IntersectionObserver((l) => { for (const { target: i, isIntersecting } of l) { if (!isIntersecting) i.removeAttribute('src'); else if (!i.src) i.src = i.dataset.src; } }, { root: $('main'), rootMargin: '300px' });
+const lazyImg = (src, cls = '') => `<img${cls && ` class="${cls}"`} data-src="${esc(src)}" decoding="async" alt="">`;
+// Même contenu = rien à refaire (pas d'images rechargées à chaque changement).
+function put(el, html) {
+  if (el.shown === html) return;
+  el.querySelectorAll('img[data-src]').forEach((i) => near.unobserve(i));
+  el.innerHTML = el.shown = html;
+  el.querySelectorAll('img[data-src]').forEach((i) => near.observe(i));
+}
 
 // ---------- Chargement ----------
 let artQueue = Promise.resolve(), loadGeneration = 0;
@@ -94,22 +105,38 @@ function render() {
   if (q && !['tout', 'favs', 'captures', 'game'].includes(view)) { show('tout'); return; }
   if (view === 'home') return renderHome();
   if (view === 'jeux') {
-    $('gamegrid').innerHTML = games().filter((g) => !q || g.toLowerCase().includes(q)).map((g) => { const n = clips.filter((c) => c.game === g); return `<button class="gcard glass" data-g="${esc(g)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(g)} 60% 28%),#0c0d12)">${gameCover(g)}</div><div class="gmeta">${gico(g)}<span><b>${esc(g)}</b><small>${n.filter((c) => !c.image).length} clips · ${n.filter((c) => c.image).length} captures · ${size(n.reduce((t, c) => t + c.size, 0))}</small></span></div></button>`; }).join('') || emptyMsg('Aucun jeu pour l’instant');
+    put($('gamegrid'), games().filter((g) => !q || g.toLowerCase().includes(q)).map((g) => { const n = clips.filter((c) => c.game === g); return `<button class="gcard glass" data-g="${esc(g)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(g)} 60% 28%),#0c0d12)">${gameCover(g)}</div><div class="gmeta">${gico(g)}<span><b>${esc(g)}</b><small>${n.filter((c) => !c.image).length} clips · ${n.filter((c) => c.image).length} captures · ${size(n.reduce((t, c) => t + c.size, 0))}</small></span></div></button>`; }).join('') || emptyMsg('Aucun jeu pour l’instant'));
     return;
   }
   if (view === 'game') {
     const a = art[game] ?? {};
     const n = clips.filter((c) => c.game === game);
     $('ghero').setAttribute('style', a.hero || a.img ? `background:url('${esc(a.hero ?? a.img)}') center / cover, linear-gradient(135deg,hsl(${hue(game)} 70% 45%),#0b0e14)` : gbg(game));
-    $('ghero').innerHTML = `<button class="back" data-v="jeux">‹ Jeux</button>${a.logo ? `<img class="glogo" src="${esc(a.logo)}" alt="${esc(game)}">` : `<h1>${esc(game)}</h1>`}<div class="gsub"><b>${n.filter((c) => !c.image).length}</b> clips · <b>${n.filter((c) => c.image).length}</b> captures<br><small>${size(n.reduce((t, c) => t + c.size, 0))}</small></div>`;
-    $('ggrid').innerHTML = sorted(n.filter(match)).map(card).join('') || emptyMsg();
+    $('ghero').innerHTML = `<button class="back" data-v="jeux">‹ Jeux</button>${a.logo ? `<img class="glogo" src="${esc(a.logo)}" alt="${esc(game)}">` : `<h1>${esc(game)}</h1>`}<div class="gsub"><b>${n.filter((c) => !c.image).length}</b> clips · <b>${n.filter((c) => c.image).length}</b> captures<br><small>${size(n.reduce((t, c) => t + c.size, 0))}</small>${game === 'Bureau' || game === 'Montages' ? '' : `<br><button type="button" class="btn sm" id="gSet">${perGameLabel(game)}</button>`}</div>`;
+    put($('ggrid'), sorted(n.filter(match)).map(card).join('') || emptyMsg());
     return;
   }
   if (['tout', 'favs', 'captures'].includes(view)) {
     $('listTitle').textContent = { tout: 'Mes clips', favs: 'Favoris', captures: 'Captures' }[view];
     const l = clips.filter((c) => (view === 'tout' ? !c.image || q : view === 'favs' ? c.fav : c.image)).filter(match);
-    $('grid').innerHTML = sorted(l).map(card).join('') || emptyMsg(view === 'favs' ? 'Aucun favori' : view === 'captures' ? 'Aucune capture' : undefined);
+    put($('grid'), sorted(l).map(card).join('') || emptyMsg(view === 'favs' ? 'Aucun favori' : view === 'captures' ? 'Aucune capture' : undefined));
   }
+}
+// ---------- Réglages propres à un jeu : ce qui est vide suit les réglages généraux ----------
+const gameOpt = (g, k) => settings.perGame?.[g]?.[k] ?? settings[k];
+const heightText = (h) => (Number(h) ? `${h}p` : 'Native');
+function perGameLabel(g) {
+  const o = settings.perGame?.[g];
+  return o ? [o.seconds && `${o.seconds} s`, o.height != null && heightText(o.height), o.quality && { ultra: 'Ultra', high: 'Détails élevés', standard: 'Standard' }[o.quality]].filter(Boolean).join(' · ') : 'Réglages du jeu';
+}
+function gameSettings(g) {
+  const o = settings.perGame?.[g] ?? {};
+  // Mêmes choix que les réglages généraux
+  const pick = (id, label, k) => { const src = $(id); const now = [...src.options].find((x) => x.value === String(settings[k]))?.textContent.replace(/ [(·].*/, '') ?? ''; return `<div class="row"><span>${label}</span><select id="pg-${k}"><option value="">Comme partout (${esc(now)})</option>${[...src.options].map((x) => `<option value="${esc(x.value)}"${String(o[k] ?? '') === x.value ? ' selected' : ''}>${esc(x.textContent)}</option>`).join('')}</select></div>`; };
+  ask(esc(g), `<p class="fine">Appliqués tout seuls dès que tu lances ce jeu.</p>${pick('sSeconds', 'Durée d’un clip', 'seconds')}${pick('sHeight', 'Qualité', 'height')}${pick('sQuality', 'Compression', 'quality')}`, async () => {
+    const v = (k) => $(`pg-${k}`).value, n = (k) => (v(k) === '' ? null : Number(v(k)));
+    await setP({ perGame: { game: g, seconds: n('seconds'), height: n('height'), quality: v('quality') || null } }, `✅ Réglages de ${g} enregistrés`);
+  });
 }
 function renderHome() {
   const vids = clips.filter((c) => !c.image); const rec = settings.rec ?? 'off'; const on = rec === 'on'; const wait = rec === 'wait';
@@ -117,13 +144,13 @@ function renderHome() {
   const g = settings.inGame; const top = games()[0];
   const bg = art[g ?? top]?.hero ?? art[g ?? top]?.img;
   $('backdrop').style.backgroundImage = bg ? `url('${bg.replace(/'/g, '%27')}')` : '';
-  $('v-home').innerHTML = `<section class="hero glass">${bg ? `<div class="hbg" style="background-image:url('${esc(bg)}')"></div>` : ''}<div class="recdot ${on ? 'on' : wait ? 'wait' : ''}"><i></i></div>
+  put($('v-home'), `<section class="hero glass">${bg ? `<div class="hbg" style="background-image:url('${esc(bg)}')"></div>` : ''}<div class="recdot ${on ? 'on' : wait ? 'wait' : ''}"><i></i></div>
     <div><h2>${on ? `Replay actif${g ? ` · ${esc(g)}` : ''}` : wait ? 'Prêt : en attente d’un jeu' : settings.replay ? 'Replay en démarrage…' : 'Replay en pause'}</h2>
-    <p>${wait ? 'Le replay démarre tout seul dès qu’un jeu passe en plein écran (0 ressource utilisée d’ici là).<br>' : ''}Appuie sur ${keyText(settings.hotClip)} pour garder les ${settings.seconds} dernières secondes · ${keyText(settings.hotShot)} pour une capture.<br>${settings.source === 'game' ? '🎮 Le jeu seulement' : '🖥 Écran entier'} · ${settings.height}p · cible ${settings.fps} i/s${settings.captureBackend === 'native' ? ' · capture Windows native' : ' · capture compatible'}${settings.audio ? ' · son du PC' : ' · sans son'}</p>${err ? `<p class="err">⚠ L’enregistrement n’a pas démarré : ${esc(err)}</p>` : ''}${settings.noAudio && on ? '<p class="err">🔇 Windows ne donne pas le son du PC : vérifie ta sortie audio par défaut (Paramètres Windows › Son) puis redémarre Clipz.</p>' : ''}${settings.noMic && on ? '<p class="err">🎙 Micro indisponible : vérifie son branchement et son autorisation Windows, puis relance le replay.</p>' : ''}</div>
+    <p>${wait ? 'Le replay démarre tout seul dès qu’un jeu passe en plein écran (0 ressource utilisée d’ici là).<br>' : ''}Appuie sur ${keyText(settings.hotClip)} pour garder les ${gameOpt(g, 'seconds')} dernières secondes · ${keyText(settings.hotShot)} pour une capture.<br>${settings.source === 'game' ? '🎮 Le jeu seulement' : '🖥 Écran entier'} · ${heightText(gameOpt(g, 'height'))} · cible ${settings.fps} i/s${settings.captureBackend === 'native' ? ' · capture Windows native' : ' · capture compatible'}${settings.audio ? ' · son du PC' : ' · sans son'}</p>${err ? `<p class="err">⚠ L’enregistrement n’a pas démarré : ${esc(err)}</p>` : ''}${settings.noAudio && on ? '<p class="err">🔇 Windows ne donne pas le son du PC : vérifie ta sortie audio par défaut (Paramètres Windows › Son) puis redémarre Clipz.</p>' : ''}${settings.noMic && on ? '<p class="err">🎙 Micro indisponible : vérifie son branchement et son autorisation Windows, puis relance le replay.</p>' : ''}</div>
     <div class="heroact"><button type="button" class="btn" data-act="toggle">${settings.replay ? '⏸ Pause' : '▶ Activer'}</button><button type="button" class="btn" data-v="reglages">⚙ Réglages</button></div></section>
   <div class="stats"><div class="glass"><b>${vids.length}</b><small>clips</small></div><div class="glass"><b>${clips.length - vids.length}</b><small>captures</small></div><div class="glass"><b>${games().length}</b><small>jeux</small></div><div class="glass"><b>${size(clips.reduce((t, c) => t + c.size, 0))}</b><small>sur le disque</small></div></div>
   <div class="row-head"><h2>Derniers clips</h2>${vids.length > 6 ? '<button class="seeall" data-v="tout">Voir tout ›</button>' : ''}</div><div class="grid">${vids.slice(0, 6).map(card).join('') || emptyMsg()}</div>
-  ${games().length ? `<div class="row-head"><h2>Tes jeux</h2><button class="seeall" data-v="jeux">Voir tout ›</button></div><div class="gamegrid">${games().slice(0, 6).map((x) => `<button class="gcard glass" data-g="${esc(x)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(x)} 60% 28%),#0c0d12)">${gameCover(x)}</div><div class="gmeta">${gico(x)}<span><b>${esc(x)}</b><small>${clips.filter((c) => c.game === x).length} fichiers</small></span></div></button>`).join('')}</div>` : ''}`;
+  ${games().length ? `<div class="row-head"><h2>Tes jeux</h2><button class="seeall" data-v="jeux">Voir tout ›</button></div><div class="gamegrid">${games().slice(0, 6).map((x) => `<button class="gcard glass" data-g="${esc(x)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(x)} 60% 28%),#0c0d12)">${gameCover(x)}</div><div class="gmeta">${gico(x)}<span><b>${esc(x)}</b><small>${clips.filter((c) => c.game === x).length} fichiers</small></span></div></button>`).join('')}</div>` : ''}`);
 }
 
 // ---------- Navigation (un seul écouteur pour tous les clics) ----------
@@ -137,6 +164,7 @@ document.addEventListener('click', (e) => {
   if (c && sel && !c.closest('dialog')) { const t2 = c.dataset.t; if (sel.has(t2)) sel.delete(t2); else sel.add(t2); return paintSel(); }
   if (c && picks && !c.closest('dialog')) { const k = picks.indexOf(c.dataset.t); if (k >= 0) picks.splice(k, 1); else picks.push(c.dataset.t); return paintPicks(); }
   if (c) return openViewer(clips.find((x) => x.token === c.dataset.t));
+  if (t.closest('#gSet')) return gameSettings(game);
   const s = t.closest('#sort [data-s]'); if (s) { sortBy = s.dataset.s; document.querySelectorAll('#sort button').forEach((b) => b.classList.toggle('on', b === s)); return render(); }
   const act = t.closest('[data-act]')?.dataset.act;
   if (act === 'toggle') setP({ replay: !settings.replay }, settings.replay ? '⏸ Replay en pause' : '🔴 Replay actif');
@@ -177,12 +205,52 @@ function openViewer(c) {
   if (c.image) $('vImg').src = c.url; else { $('vVideo').src = c.url; $('vVideo').load(); $('vVideo').play().catch(e => { if (cur === c && e.name !== 'AbortError') { $('vStatus').hidden = false; $('vStatus').textContent = 'Clique sur Lecture. Si le clip reste bloqué, ouvre-le depuis son dossier ou réessaie sa réparation.'; } }); }
   $('vFav').classList.toggle('on', Boolean(c.fav));
   $('viewer').showModal();
+  $('vSon').hidden = true;
+  if (!c.image) api.soundInfo(c.token).then((r) => { if (!r?.ok || cur !== c) return; $('sonMic').value = r.mic; $('sonGame').value = r.game; paintSon(); $('sonSave').hidden = true; $('vSon').hidden = false; }).catch(() => {});
 }
+// ---------- Voix et jeu : deux curseurs, écoutés en direct puis écrits dans le clip ----------
+let son = null; // { audio, gains, ctx } pendant l'écoute du mélange
+function paintSon() {
+  for (const [i, o, k] of [['sonMic', 'oSonMic', 'mic'], ['sonGame', 'oSonGame', 'game']]) { $(o).textContent = `${$(i).value} %`; if (son?.gains) son.gains[k].gain.value = $(i).value / 100; }
+}
+function stopSon() { if (!son) return; const s = son; son = null; for (const a of Object.values(s.audio ?? {})) releaseVideo(a); s.ctx?.close(); $('vVideo').muted = false; }
+function syncSon() {
+  if (!son?.audio) return;
+  $('vVideo').muted = true; // le son vient des deux pistes
+  for (const a of Object.values(son.audio)) {
+    if (!a.seeking && Math.abs(a.currentTime - $('vVideo').currentTime) > 0.12) a.currentTime = $('vVideo').currentTime;
+    a.playbackRate = $('vVideo').playbackRate;
+    if ($('vVideo').paused || $('vVideo').seeking) a.pause(); else a.play().catch(() => {});
+  }
+}
+async function startSon() {
+  const c = cur, me = son = {};
+  const r = await clipAction(c, () => api.soundStems(c.token));
+  if (son !== me) return;
+  if (!r?.ok) { son = null; return; } // sans écoute en direct, l'enregistrement marche quand même
+  const ctx = new AudioContext(); const audio = {}, gains = {};
+  for (const k of ['mic', 'game']) {
+    const a = new Audio(); a.crossOrigin = 'anonymous'; a.src = `${r[k]}?v=${Date.now()}`; audio[k] = a;
+    gains[k] = ctx.createGain(); ctx.createMediaElementSource(a).connect(gains[k]).connect(ctx.destination);
+  }
+  Object.assign(me, { ctx, audio, gains }); paintSon(); syncSon();
+}
+for (const id of ['sonMic', 'sonGame']) $(id).addEventListener('input', () => { if (!son) startSon(); $('sonSave').hidden = false; paintSon(); });
+for (const ev of ['play', 'pause', 'seeked', 'seeking', 'ratechange', 'timeupdate']) $('vVideo').addEventListener(ev, syncSon);
+$('sonSave').addEventListener('click', async () => {
+  const c = cur, at = $('vVideo').currentTime, game = Number($('sonGame').value), mic = Number($('sonMic').value);
+  $('sonSave').disabled = true; toast('Enregistrement du son…');
+  releaseClipMedia(); // le fichier doit être libre pour être remplacé
+  const r = await clipAction(c, () => api.soundSave(c.token, game, mic));
+  $('sonSave').disabled = false; toast(r?.ok ? '✅ Son du clip enregistré' : r?.error ?? 'Son non modifié');
+  if (cur === c && $('viewer').open) { openViewer(c); $('vVideo').addEventListener('loadedmetadata', () => { $('vVideo').currentTime = at; }, { once: true }); }
+});
 // ---------- Découpe : timeline avec poignées, bande d'images, lecture de la sélection ----------
 const V = $('vVideo');
 let filmGeneration = 0; const clipBusy = new Set(), previewVideos = new Set();
 function releaseVideo(v) { v.pause(); v.removeAttribute('src'); v.load(); }
 function releaseClipMedia() {
+  stopSon();
   filmGeneration++;
   for (const v of previewVideos) releaseVideo(v);
   previewVideos.clear();
