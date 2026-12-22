@@ -13,7 +13,7 @@ const DEMO = {
   account: async () => ({ compte: { pseudo: 'Alex' } }), mobile: async () => ({ on: true, url: 'http://192.168.1.24:47321/m/k3y-secr3t/', qr: 'icon.png', web: 'https://history-clips.vercel.app', webQr: 'icon.png', away: 'on' }), setSettings: async () => ({ ok: true }), updGet: async () => ({ state: 'idle' }),
 };
 const api = new Proxy(window.hc ?? DEMO, { get: (t, k) => t[k] ?? (typeof k === 'string' && k.startsWith('on') ? () => {} : async () => null) });
-const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); };
+const toast = (m) => { const t = $('toast'); t.textContent = String(m).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); };
 const keyText = (a) => String(a ?? '').replace('CommandOrControl', 'Ctrl').replace('Shift', 'Maj').replace('PrintScreen', 'Impr. écran').split('+').map((k) => `<kbd>${esc(k)}</kbd>`).join('');
 const hue = (g) => [...g].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 40);
 
@@ -44,7 +44,16 @@ function card(c) {
   if (c.pending) return `<button class="card glass pending" disabled aria-busy="true"><div class="thumb"></div><div class="info"><b>Clip pris · ${esc(c.stage)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · disponible à la fin de la sauvegarde</span></small></div></button>`;
   const poster = !c.url && art[c.game]?.img ? ` style="background-image:url('${esc(art[c.game].img)}')"` : '';
   return `<button class="card glass" data-t="${esc(c.token)}"><div class="thumb"${poster}>${c.thumb ? lazyImg(c.thumb) : ''}</div>
-    <div class="info"><b>${c.fav ? '<svg class="star ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : ''}${esc(c.name)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · ${when(c.at)} · ${size(c.size)}${c.image ? ' · 📸' : ''}${(() => { const k = /\((but|passe décisive|arrêt décisif|session)\)/i.exec(c.name)?.[1]; return k ? '' : c.marks?.length ? ` · 🔥 ${c.marks.length}` : ''; })()}</span></small></div></button>`;
+    <div class="info"><b>${c.fav ? '<svg class="star ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : ''}${esc(c.name)}</b><small class="meta">${gico(c.game)}<span>${esc(c.game)} · ${shortWhen(c.at)} · ${size(c.size)}${c.image ? ' · 📸' : ''}${(() => { const k = /\((but|passe décisive|arrêt décisif|session)\)/i.exec(c.name)?.[1]; return k ? '' : c.marks?.length ? ` · 🔥 ${c.marks.length}` : ''; })()}</span></small></div></button>`;
+}
+// Date courte sur les cartes ; la page « Mes clips » range déjà par période.
+const shortWhen = (t) => { const d = new Date(t), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), n = daysAgo(t); return n === 0 ? h : n === 1 ? `hier ${h}` : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })} ${h}`; };
+const daysAgo = (t) => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86_400_000);
+const period = (t) => { const n = daysAgo(t); if (n <= 0) return 'Aujourd’hui'; if (n === 1) return 'Hier'; if (n < 7) return 'Cette semaine'; const m = new Date(t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return m[0].toUpperCase() + m.slice(1); };
+function cards(l) {
+  if (sortBy === 'big') return l.map(card).join('');
+  let last = '';
+  return l.map((c) => { const p = period(c.at), head = p !== last ? `<h2 class="period">${p}</h2>` : ''; last = p; return head + card(c); }).join('');
 }
 const emptyMsg = (t = 'Aucun clip ici pour l’instant') => `<div class="empty"><b>${t}</b>En jeu, appuie sur ${keyText(settings.hotClip ?? 'F8')} pour garder les ${settings.seconds ?? 30} dernières secondes.</div>`;
 const games = () => [...new Set(clips.map((c) => c.game))].sort((a, b) => clips.filter((c) => c.game === b).length - clips.filter((c) => c.game === a).length);
@@ -113,13 +122,14 @@ function render() {
     const n = clips.filter((c) => c.game === game);
     $('ghero').setAttribute('style', a.hero || a.img ? `background:url('${esc(a.hero ?? a.img)}') center / cover, linear-gradient(135deg,hsl(${hue(game)} 70% 45%),#0b0e14)` : gbg(game));
     $('ghero').innerHTML = `<button class="back" data-v="jeux">‹ Jeux</button>${a.logo ? `<img class="glogo" src="${esc(a.logo)}" alt="${esc(game)}">` : `<h1>${esc(game)}</h1>`}<div class="gsub"><b>${n.filter((c) => !c.image).length}</b> clips · <b>${n.filter((c) => c.image).length}</b> captures<br><small>${size(n.reduce((t, c) => t + c.size, 0))}</small>${game === 'Bureau' || game === 'Montages' ? '' : `<br><button type="button" class="btn sm" id="gSet">${perGameLabel(game)}</button>`}</div>`;
-    put($('ggrid'), sorted(n.filter(match)).map(card).join('') || emptyMsg());
+    put($('ggrid'), cards(sorted(n.filter(match))) || emptyMsg());
     return;
   }
   if (['tout', 'favs', 'captures'].includes(view)) {
+    for (const id of ['goalsBtn', 'bestOfBtn', 'montageBtn', 'statsBtn']) $(id).hidden = view === 'captures'; // réservés aux vidéos
     $('listTitle').textContent = { tout: 'Mes clips', favs: 'Favoris', captures: 'Captures' }[view];
     const l = clips.filter((c) => (view === 'tout' ? !c.image || q : view === 'favs' ? c.fav : c.image)).filter(match);
-    put($('grid'), sorted(l).map(card).join('') || emptyMsg(view === 'favs' ? 'Aucun favori' : view === 'captures' ? 'Aucune capture' : undefined));
+    put($('grid'), cards(sorted(l)) || (q ? '<div class="empty"><b>Aucun résultat</b>Essaie un nom de jeu, de clip ou une date (« octobre », « 12/10 »).</div>' : view === 'favs' ? '<div class="empty"><b>Aucun favori</b>Ouvre un clip et clique sur l’étoile pour le retrouver ici.</div>' : view === 'captures' ? `<div class="empty"><b>Aucune capture</b>En jeu, appuie sur ${keyText(settings.hotShot ?? 'F9')} pour prendre une image.</div>` : emptyMsg()));
   }
 }
 // ---------- Réglages propres à un jeu : ce qui est vide suit les réglages généraux ----------
@@ -139,17 +149,18 @@ function gameSettings(g) {
   });
 }
 function renderHome() {
+  const perRow = Math.max(1, Math.floor((($('v-home').clientWidth || 1200) + 18) / 288)); // deux rangées pleines, jamais de trou
   const vids = clips.filter((c) => !c.image); const rec = settings.rec ?? 'off'; const on = rec === 'on'; const wait = rec === 'wait';
   const err = String(rec).startsWith('error') ? rec.slice(6) : '';
   const g = settings.inGame; const top = games()[0];
   const bg = art[g ?? top]?.hero ?? art[g ?? top]?.img;
   $('backdrop').style.backgroundImage = bg ? `url('${bg.replace(/'/g, '%27')}')` : '';
   put($('v-home'), `<section class="hero glass">${bg ? `<div class="hbg" style="background-image:url('${esc(bg)}')"></div>` : ''}<div class="recdot ${on ? 'on' : wait ? 'wait' : ''}"><i></i></div>
-    <div><h2>${on ? `Replay actif${g ? ` · ${esc(g)}` : ''}` : wait ? 'Prêt : en attente d’un jeu' : settings.replay ? 'Replay en démarrage…' : 'Replay en pause'}</h2>
-    <p>${wait ? 'Le replay démarre tout seul dès qu’un jeu passe en plein écran (0 ressource utilisée d’ici là).<br>' : ''}Appuie sur ${keyText(settings.hotClip)} pour garder les ${gameOpt(g, 'seconds')} dernières secondes · ${keyText(settings.hotShot)} pour une capture.<br>${settings.source === 'game' ? '🎮 Le jeu seulement' : '🖥 Écran entier'} · ${heightText(gameOpt(g, 'height'))} · cible ${settings.fps} i/s${settings.captureBackend === 'native' ? ' · capture Windows native' : ' · capture compatible'}${settings.audio ? ' · son du PC' : ' · sans son'}</p>${err ? `<p class="err">⚠ L’enregistrement n’a pas démarré : ${esc(err)}</p>` : ''}${settings.noAudio && on ? '<p class="err">🔇 Windows ne donne pas le son du PC : vérifie ta sortie audio par défaut (Paramètres Windows › Son) puis redémarre Clipz.</p>' : ''}${settings.noMic && on ? '<p class="err">🎙 Micro indisponible : vérifie son branchement et son autorisation Windows, puis relance le replay.</p>' : ''}</div>
+    <div class="herotxt"><h2>${on ? `Replay actif${g ? ` sur ${esc(g)}` : ''}` : wait ? 'Prêt, en attente d’un jeu' : settings.replay ? 'Replay en démarrage…' : 'Replay en pause'}</h2>
+    <p>${wait ? 'Le replay démarre tout seul dès qu’un jeu passe en plein écran.' : `${keyText(settings.hotClip)} garde les ${gameOpt(g, 'seconds')} dernières secondes, ${keyText(settings.hotShot)} prend une capture.`}</p>
+    <p class="fine">${settings.source === 'game' ? 'Le jeu seulement' : 'Écran entier'}, ${heightText(gameOpt(g, 'height'))} à ${settings.fps} images/s${settings.audio ? '' : ', sans le son'}</p>${err ? `<p class="err">⚠ L’enregistrement n’a pas démarré : ${esc(err)}</p>` : ''}${settings.noAudio && on ? '<p class="err">🔇 Windows ne donne pas le son du PC : vérifie ta sortie audio par défaut (Paramètres Windows › Son) puis redémarre Clipz.</p>' : ''}${settings.noMic && on ? '<p class="err">🎙 Micro indisponible : vérifie son branchement et son autorisation Windows, puis relance le replay.</p>' : ''}</div>
     <div class="heroact"><button type="button" class="btn" data-act="toggle">${settings.replay ? '⏸ Pause' : '▶ Activer'}</button><button type="button" class="btn" data-v="reglages">⚙ Réglages</button></div></section>
-  <div class="stats"><div class="glass"><b>${vids.length}</b><small>clips</small></div><div class="glass"><b>${clips.length - vids.length}</b><small>captures</small></div><div class="glass"><b>${games().length}</b><small>jeux</small></div><div class="glass"><b>${size(clips.reduce((t, c) => t + c.size, 0))}</b><small>sur le disque</small></div></div>
-  <div class="row-head"><h2>Derniers clips</h2>${vids.length > 6 ? '<button class="seeall" data-v="tout">Voir tout ›</button>' : ''}</div><div class="grid">${vids.slice(0, 6).map(card).join('') || emptyMsg()}</div>
+  <div class="row-head"><h2>Derniers clips</h2><small class="hint">${vids.length} clip${vids.length > 1 ? 's' : ''}, ${size(clips.reduce((t, c) => t + c.size, 0))} sur le disque</small>${vids.length > perRow * 2 ? '<button class="seeall" data-v="tout">Voir tout ›</button>' : ''}</div><div class="grid">${vids.slice(0, perRow * 2).map((c) => card(c)).join('') || emptyMsg()}</div>
   ${games().length ? `<div class="row-head"><h2>Tes jeux</h2><button class="seeall" data-v="jeux">Voir tout ›</button></div><div class="gamegrid">${games().slice(0, 6).map((x) => `<button class="gcard glass" data-g="${esc(x)}"><div class="gart" style="background:linear-gradient(160deg,hsl(${hue(x)} 60% 28%),#0c0d12)">${gameCover(x)}</div><div class="gmeta">${gico(x)}<span><b>${esc(x)}</b><small>${clips.filter((c) => c.game === x).length} fichiers</small></span></div></button>`).join('')}</div>` : ''}`);
 }
 
@@ -170,6 +181,7 @@ document.addEventListener('click', (e) => {
   if (act === 'toggle') setP({ replay: !settings.replay }, settings.replay ? '⏸ Replay en pause' : '🔴 Replay actif');
 });
 $('search').addEventListener('input', render);
+addEventListener('resize', () => { if (view === 'home') { clearTimeout(render.t); render.t = setTimeout(render, 150); } });
 // Logo du jeu introuvable : on affiche son nom à la place
 document.addEventListener('error', (e) => { if (e.target.classList?.contains('glogo')) e.target.outerHTML = `<h1>${esc(e.target.alt)}</h1>`; }, true);
 // Survol : la vidéo n'est chargée que sur la carte survolée (une seule à la fois), puis libérée
@@ -546,7 +558,7 @@ async function showMobile() {
   const m = await api.mobile() ?? { on: false };
   const away = m.away === 'on' ? '✅ Prêt : ouvre l’appli, connecte-toi, tes clips apparaissent' : m.away === 'starting' ? '⏳ Connexion sécurisée en cours… (quelques secondes)' : '⚠ Connecte ton compte History sur ce PC pour l’accès partout';
   const body = !m.on
-    ? `<p class="fine">Regarde tes clips sur ton téléphone, en qualité d’origine, avec les mêmes catégories que sur le PC : chez toi en Wi-Fi ou ailleurs en 4G/5G.</p><div class="choice"><button type="button" class="btn play" data-to="on">📱 Activer l’accès mobile<small>Windows peut demander d’autoriser History Clips : accepte</small></button></div>`
+    ? `<p class="fine">Regarde tes clips sur ton téléphone, en qualité d’origine, avec les mêmes catégories que sur le PC : chez toi en Wi-Fi ou ailleurs en 4G/5G.</p><div class="choice"><button type="button" class="btn play" data-to="on">📱 Activer l’accès mobile<small>Windows peut demander d’autoriser Clipz : accepte</small></button></div>`
     : `<div class="mobileqr"><img src="${m.webQr}" alt="QR code"><div><p><b>1. Scanne pour ouvrir l’appli Clipz</b></p><code>${esc(m.web)}</code><p><b>2. Ajoute-la à l’écran d’accueil</b> <span class="fine">(Partager › Sur l’écran d’accueil)</span></p><p><b>3. Connecte-toi avec ton compte History</b></p><p class="fine">${away}</p></div></div>
        ${m.url ? `<details class="lan"><summary>Chez toi, sur le même Wi-Fi (le plus rapide)</summary><div class="mobileqr"><img src="${m.qr}" alt="QR code Wi-Fi"><div><p class="fine">Lien direct vers ton PC, sans passer par Internet :</p><code>${esc(m.url)}</code></div></div></details>` : ''}
        <div class="choice"><button type="button" class="btn ghost" data-to="reset">🔑 Changer le lien secret</button><button type="button" class="btn ghost danger" data-to="off">Désactiver</button></div>`;
@@ -643,7 +655,7 @@ async function paintSettings() {
   $('sMicClean').checked = s.micClean !== false; $('sPadClip').checked = s.padClip !== false; $('sPadButton').value = s.padButton ?? 'r3';
   $('sAutoGoal').checked = Boolean(s.autoGoal); $('sAutoMore').checked = Boolean(s.autoMore); $('sAutoPeaks').checked = s.autoPeaks !== false;
   const rl = s.rl ?? {};
-  $('rlStatus').textContent = rl.state === 'on' ? `✅ Rocket League connecté${rl.me ? ` · joueur : ${rl.me}` : ''}` : rl.ini === 'active' ? '✅ Activé dans Rocket League (se connecte pendant tes parties)' : rl.ini === 'à activer' ? '⚠ Pas encore activé dans Rocket League' : 'Lance Rocket League une fois en plein écran pour que Clips le trouve.';
+  $('rlStatus').textContent = rl.state === 'on' ? `✅ Rocket League connecté${rl.me ? ` · joueur : ${rl.me}` : ''}` : rl.ini === 'active' ? '✅ Activé dans Rocket League (se connecte pendant tes parties)' : rl.ini === 'à activer' ? '⚠ Pas encore activé dans Rocket League' : 'Lance Rocket League une fois en plein écran pour que Clipz le trouve.';
   $('rlEnable').hidden = rl.ini === 'active' || rl.state === 'on';
   $('sQuality').value = s.quality ?? 'ultra'; $('sCodec').value = s.codec ?? 'h264';
   $('sAudio').checked = s.audio; $('sMic').checked = Boolean(s.mic); $('sMicVol').value = String(s.micVol ?? 100); $('oMicVol').textContent = `${s.micVol ?? 100} %`; $('sSound').checked = s.sound; $('sOnlyGame').checked = s.onlyGame; $('sPriority').checked = s.gamePriority; $('sAuto').checked = s.autostart;
@@ -653,7 +665,7 @@ async function paintSettings() {
   document.querySelectorAll('#sSource button').forEach((b) => b.classList.toggle('on', b.dataset.val === s.source));
   document.querySelectorAll('[data-hk]').forEach((b) => { b.innerHTML = keyText(s[b.dataset.hk]); });
   $('themes').innerHTML = Object.entries(THEMES).map(([k, c]) => `<button type="button" data-theme="${k}" class="${s.theme === k ? 'on' : ''}"><i style="background:${c};color:${c}"></i>${k}</button>`).join('');
-  $('acct').innerHTML = compte ? `<div class="acctbox"><span class="avatar">${esc((compte.pseudo ?? 'H').slice(0, 1).toUpperCase())}</span><div><b>${esc(compte.pseudo ?? 'Connecté')}</b><p class="fine">Connecté au même compte que History Launcher : amis, envoi Discord.</p></div></div><button type="button" class="btn ghost sm" id="aOut">Se déconnecter</button>`
+  $('acct').innerHTML = compte ? `<div class="acctbox"><span class="avatar">${esc((compte.pseudo ?? 'H').slice(0, 1).toUpperCase())}</span><div><b>${esc(compte.pseudo ?? 'Connecté')}</b><p class="fine">Tes liens de partage et l’accès mobile utilisent ce compte.</p></div></div><button type="button" class="btn ghost sm" id="aOut">Se déconnecter</button>`
     : '<p class="fine">Connecte-toi pour envoyer tes clips sur Discord et à tes amis.</p><button type="button" class="btn play" id="aIn">Se connecter</button>';
 }
 const setP = async (p, msg) => { const r = await api.setSettings(p); if (r?.ok === false) toast(r.error); else if (msg) toast(msg); settings = await api.settings() ?? settings; paintPill(); render(); return r; };
@@ -791,7 +803,7 @@ function paintUpdate(u) {
   $('updPill').hidden = !['available', 'ready', 'error'].includes(u.state);
   $('updPill').textContent = u.state === 'error' ? '↻ Réessayer la mise à jour' : u.state === 'ready' ? `⬆ Redémarrer pour la v${u.version}` : `⬆ Mettre à jour (v${u.version})`;
   $('updScreen').hidden = !(['progress', 'preparing', 'installing'].includes(u.state) && u.now);
-  $('updTitle').textContent = `Mise à jour v${u.version ?? ''}`; $('updFill').style.width = `${u.percent ?? 0}%`; $('updText').textContent = u.state === 'preparing' ? 'Fin des exports en cours et fermeture de l’enregistreur…' : u.state === 'installing' ? 'Ouverture de l’installateur History Clips…' : `Téléchargement… ${u.percent ?? 0} %`;
+  $('updTitle').textContent = `Mise à jour v${u.version ?? ''}`; $('updFill').style.width = `${u.percent ?? 0}%`; $('updText').textContent = u.state === 'preparing' ? 'Fin des exports en cours et fermeture de l’enregistreur…' : u.state === 'installing' ? 'Ouverture de l’installateur de Clipz…' : `Téléchargement… ${u.percent ?? 0} %`;
   $('updCheck').disabled = ['checking', 'progress', 'preparing', 'installing'].includes(u.state);
   $('updStatus').textContent = { checking: 'Recherche…', uptodate: '✅ Tu as la dernière version.', available: `Nouvelle version v${u.version} disponible.`, progress: `Téléchargement ${u.percent ?? 0} %…`, ready: `v${u.version} prête : elle s’installe au redémarrage.`, preparing: 'Préparation : les exports en cours sont conservés.', installing: 'Installation en cours…', error: `Mise à jour interrompue : ${u.error ?? ''}. Réessaie avec le bouton en haut. Si l’installateur indique « anciens fichiers : 2 », quitte Clips depuis son icône près de l’horloge puis relance l’installateur. Si cela persiste, redémarre Windows avant de réessayer.` }[u.state] ?? 'Les mises à jour s’installent toutes seules.';
 }

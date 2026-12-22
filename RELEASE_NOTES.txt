@@ -1,4 +1,6 @@
-Clipz 1.0.8 : règle la voix et le jeu après coup.
-- Dans le lecteur : deux curseurs, Voix et Jeu, écoutés en direct puis enregistrés dans le clip. Modifiable autant de fois que tu veux.
-- Réglages par jeu (durée, qualité, compression), appliqués tout seuls quand tu lances le jeu.
-- Moins de mémoire fenêtre ouverte : seules les images visibles à l'écran sont chargées.
+Clipz 1.0.9 : l'interface remise au propre.
+- Corrigé : icônes géantes dans Paramètres › Raccourcis et Clips auto.
+- Accueil : tes derniers clips tout de suite visibles, deux rangées pleines.
+- Mes clips rangés par période : aujourd'hui, hier, cette semaine, puis par mois.
+- Paramètres plus lisibles : réglage à gauche, bouton à droite.
+- Petite fenêtre : la recherche ne passe plus sous le bouton REC, plus rien ne dépasse.

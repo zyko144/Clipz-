@@ -33,7 +33,7 @@
 
 <main id="main">
   <section class="view on" id="v-home"></section>
-  <section class="view" id="v-list"><div class="list-head"><h1 id="listTitle">Mes clips</h1><button type="button" class="btn play sm" id="goalsBtn" title="Les 12 secondes avant chaque but de tes clips, assemblées toutes seules">⚽ Montage des buts</button><button type="button" class="btn sm" id="bestOfBtn" title="Assemble tes meilleurs clips des 7 derniers jours (favoris d’abord)">⭐ Best-of de la semaine</button><button type="button" class="btn sm" id="statsBtn" title="Combien de fois tes liens ont été vus">📊 Vues</button><button type="button" class="btn sm" id="selectBtn" title="Choisis plusieurs clips pour les supprimer d’un coup">Sélectionner</button><button type="button" class="btn sm" id="montageBtn" title="Choisis plusieurs clips et assemble-les en un seul">🎞 Montage</button><div class="seg" id="sort"><button data-s="new" class="on">Récents</button><button data-s="old">Anciens</button><button data-s="big">Plus lourds</button></div></div><div class="grid" id="grid"></div></section>
+  <section class="view" id="v-list"><div class="list-head"><h1 id="listTitle">Mes clips</h1><button type="button" class="btn sm" id="goalsBtn" title="Les 12 secondes avant chaque but de tes clips, assemblées toutes seules">⚽ Montage des buts</button><button type="button" class="btn sm" id="bestOfBtn" title="Assemble tes meilleurs clips des 7 derniers jours (favoris d’abord)">⭐ Best-of de la semaine</button><button type="button" class="btn sm" id="statsBtn" title="Combien de fois tes liens ont été vus">📊 Vues</button><button type="button" class="btn sm" id="selectBtn" title="Choisis plusieurs clips pour les supprimer d’un coup">Sélectionner</button><button type="button" class="btn sm" id="montageBtn" title="Choisis plusieurs clips et assemble-les en un seul">🎞 Montage</button><div class="seg" id="sort"><button data-s="new" class="on">Récents</button><button data-s="old">Anciens</button><button data-s="big">Plus lourds</button></div></div><div class="grid" id="grid"></div></section>
   <section class="view" id="v-jeux"><div class="list-head"><h1>Jeux</h1><small class="hint">Tes clips rangés par jeu</small></div><div class="gamegrid" id="gamegrid"></div></section>
   <section class="view" id="v-game"><div class="ghero" id="ghero"></div><div class="grid" id="ggrid"></div></section>
   <section class="view" id="v-reglages">
@@ -50,7 +50,7 @@
           <div class="row"><span>Ce qui est filmé</span><div class="seg" id="sSource"><button data-val="screen">🖥 Écran entier</button><button data-val="game">🎮 Le jeu seulement</button></div></div>
           <div class="row"><span>Durée d’un clip <small class="fine">chaque jeu peut avoir la sienne : Jeux › ton jeu › Réglages du jeu</small></span><select id="sSeconds"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option></select></div>
           <div class="row"><span>Qualité</span><select id="sHeight"><option value="0">Native (taille de l’écran, la plus nette)</option><option value="720">720p (léger)</option><option value="1080">1080p</option><option value="1440">1440p (lourd)</option></select></div>
-          <div class="row"><span>Compression vidéo</span><select id="sQuality"><option value="ultra">Ultra · qualité constante type Medal (recommandé)</option><option value="high">Détails élevés (plus d’espace)</option><option value="standard">Standard (fichiers plus légers)</option></select></div>
+          <div class="row"><span>Compression vidéo</span><select id="sQuality"><option value="ultra">Ultra, qualité constante (recommandé)</option><option value="high">Détails élevés (plus d’espace)</option><option value="standard">Standard (fichiers plus légers)</option></select></div>
           <div class="row"><span>Format vidéo</span><select id="sCodec"><option value="h264">H.264 (lisible partout)</option><option value="hevc">H.265 / HEVC (plus net, même taille)</option></select></div>
           <p class="fine">Ultra garde le même niveau de détail à chaque image, même quand la caméra tourne vite (Rocket League, FPS). Compte environ 400 à 600 Mo par minute en 1080p60. H.265 donne une image plus nette pour la même taille si ta carte graphique le gère.</p>
           <div class="row"><span>Images par seconde</span><select id="sFps"><option value="30">30 i/s (léger)</option><option value="60">60 i/s (fluide)</option><option value="120">120 i/s (écran 120 Hz+, plus lourd)</option></select></div>
@@ -103,7 +103,7 @@
           <div class="themes" id="themes"></div>
         </div>
         <div class="pane glass" data-p="acct">
-          <h3>👤 Compte History <small>(le même que History Launcher)</small></h3>
+          <h3>👤 Compte History </h3>
           <div id="acct"></div>
         </div>
         <div class="pane glass" data-p="about">
